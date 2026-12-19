@@ -93,64 +93,65 @@ export default function TimelineTab({ items, onCreate, onUpdate, onDelete }) {
   };
 
   return (
-    <div className="space-y-5">
-      <form onSubmit={handleAdd} className="grid gap-2 rounded-xl border border-slate-200 bg-white p-4 shadow-xs sm:grid-cols-12">
-        <input
-          type="date"
-          value={form.date}
-          onChange={(e) => setForm({ ...form, date: e.target.value })}
-          className="rounded-lg border border-slate-300 px-3 py-2 text-sm sm:col-span-3"
-        />
+    <div className="space-y-4 sm:space-y-5">
+      <form onSubmit={handleAdd} className="grid grid-cols-2 gap-2 rounded-xl border border-slate-200 bg-white p-3.5 shadow-xs sm:grid-cols-12 sm:p-4">
         <input
           type="text"
           value={form.task}
           onChange={(e) => setForm({ ...form, task: e.target.value })}
           placeholder="Zadanie przed wyjazdem..."
-          className="rounded-lg border border-slate-300 px-3 py-2 text-sm sm:col-span-4"
+          className="col-span-2 rounded-lg border border-slate-300 px-3 py-2 text-base sm:order-2 sm:col-span-4 sm:text-sm"
         />
         <input
-          type="text"
-          value={form.category}
-          onChange={(e) => setForm({ ...form, category: e.target.value })}
-          placeholder="Kategoria"
-          className="rounded-lg border border-slate-300 px-3 py-2 text-sm sm:col-span-2"
+          type="date"
+          value={form.date}
+          onChange={(e) => setForm({ ...form, date: e.target.value })}
+          className="col-span-1 rounded-lg border border-slate-300 px-2.5 py-2 text-base sm:order-1 sm:col-span-3 sm:px-3 sm:text-sm"
         />
         <select
           value={form.status}
           onChange={(e) => setForm({ ...form, status: e.target.value })}
-          className="rounded-lg border border-slate-300 px-3 py-2 text-sm sm:col-span-2"
+          className="col-span-1 rounded-lg border border-slate-300 px-2.5 py-2 text-base sm:order-4 sm:col-span-2 sm:px-3 sm:text-sm"
         >
           {STATUSES.map((s) => (
             <option key={s} value={s}>{s}</option>
           ))}
         </select>
+        <input
+          type="text"
+          value={form.category}
+          onChange={(e) => setForm({ ...form, category: e.target.value })}
+          placeholder="Kategoria"
+          className="col-span-2 rounded-lg border border-slate-300 px-3 py-2 text-base sm:order-3 sm:col-span-2 sm:text-sm"
+        />
         <button
           type="submit"
-          className="inline-flex items-center justify-center gap-1 rounded-lg bg-[#0047A0] px-3 py-2 text-sm font-medium text-white hover:bg-[#003880] sm:col-span-1"
+          className="col-span-2 inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg bg-[#0047A0] px-3 py-2 text-sm font-medium text-white hover:bg-[#003880] active:bg-[#002e6b] sm:order-5 sm:col-span-1 sm:min-h-0"
           title="Dodaj"
         >
           <Plus className="h-4 w-4" />
+          <span className="sm:hidden">Dodaj zadanie</span>
         </button>
       </form>
 
-      <div className="relative pl-8">
+      <div className="relative pl-6 sm:pl-8">
         <div
           aria-hidden="true"
-          className="absolute bottom-3 left-3 top-3 w-0.5 -translate-x-1/2 bg-gradient-to-b from-slate-200 via-[#0047A0]/35 to-slate-200"
+          className="absolute bottom-3 left-2.5 top-3 w-0.5 -translate-x-1/2 bg-gradient-to-b from-slate-200 via-[#0047A0]/35 to-slate-200 sm:left-3"
         />
 
-        <div className="space-y-4">
+        <div className="space-y-3.5 sm:space-y-4">
           {timelineEntries.map((entry) => {
             if (entry.type === 'now') {
               return (
                 <div key={entry.id} className="relative flex items-center py-1">
                   <span
                     aria-hidden="true"
-                    className="absolute -left-5 flex h-4 w-4 -translate-x-1/2 items-center justify-center rounded-full bg-[#CD2E3A]/20"
+                    className="absolute -left-3.5 flex h-4 w-4 -translate-x-1/2 items-center justify-center rounded-full bg-[#CD2E3A]/20 sm:-left-5"
                   >
                     <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-[#CD2E3A]" />
                   </span>
-                  <div className="flex w-full flex-wrap items-center justify-between gap-2 rounded-xl border border-[#CD2E3A]/30 bg-[#CD2E3A]/5 px-3.5 py-2">
+                  <div className="flex w-full flex-wrap items-center justify-between gap-1.5 rounded-xl border border-[#CD2E3A]/30 bg-[#CD2E3A]/5 px-3 py-2 sm:gap-2 sm:px-3.5">
                     <div className="flex items-center gap-2">
                       <Clock className="h-3.5 w-3.5 text-[#CD2E3A]" />
                       <span className="text-xs font-bold uppercase tracking-wide text-[#CD2E3A]">
@@ -190,54 +191,66 @@ export default function TimelineTab({ items, onCreate, onUpdate, onDelete }) {
               <div key={item.id} className="relative">
                 <span
                   aria-hidden="true"
-                  className={`absolute -left-5 top-5 flex h-4 w-4 -translate-x-1/2 items-center justify-center rounded-full ${dotClass}`}
+                  className={`absolute -left-3.5 top-5 flex h-4 w-4 -translate-x-1/2 items-center justify-center rounded-full sm:-left-5 ${dotClass}`}
                 >
                   {isDone && <Check className="h-2.5 w-2.5 text-white" />}
                 </span>
 
                 <div
-                  className={`rounded-xl border bg-white p-4 shadow-xs transition ${
+                  className={`rounded-xl border bg-white p-3.5 shadow-xs transition sm:p-4 ${
                     isNext ? 'border-[#0047A0]/40 ring-1 ring-[#0047A0]/10' : 'border-slate-200'
                   }`}
                 >
                   {editingId === item.id ? (
-                    <div className="grid gap-2 sm:grid-cols-12 sm:items-center">
-                      <input
-                        type="date"
-                        value={draft.date || ''}
-                        onChange={(e) => setDraft({ ...draft, date: e.target.value })}
-                        className="rounded border border-slate-300 px-2 py-1 text-sm sm:col-span-3"
-                      />
+                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-12 sm:items-center">
                       <input
                         type="text"
                         value={draft.task || ''}
                         onChange={(e) => setDraft({ ...draft, task: e.target.value })}
-                        className="rounded border border-slate-300 px-2 py-1 text-sm sm:col-span-4"
+                        className="col-span-2 rounded-lg border border-slate-300 px-2.5 py-1.5 text-base sm:order-2 sm:col-span-4 sm:rounded sm:px-2 sm:py-1 sm:text-sm"
                       />
                       <input
-                        type="text"
-                        value={draft.category || ''}
-                        onChange={(e) => setDraft({ ...draft, category: e.target.value })}
-                        className="rounded border border-slate-300 px-2 py-1 text-sm sm:col-span-2"
+                        type="date"
+                        value={draft.date || ''}
+                        onChange={(e) => setDraft({ ...draft, date: e.target.value })}
+                        className="col-span-1 rounded-lg border border-slate-300 px-2 py-1.5 text-base sm:order-1 sm:col-span-3 sm:rounded sm:py-1 sm:text-sm"
                       />
                       <select
                         value={draft.status}
                         onChange={(e) => setDraft({ ...draft, status: e.target.value })}
-                        className="rounded border border-slate-300 px-2 py-1 text-sm sm:col-span-2"
+                        className="col-span-1 rounded-lg border border-slate-300 px-2 py-1.5 text-base sm:order-4 sm:col-span-2 sm:rounded sm:py-1 sm:text-sm"
                       >
                         {STATUSES.map((s) => (
                           <option key={s} value={s}>{s}</option>
                         ))}
                       </select>
-                      <div className="flex justify-end gap-2 sm:col-span-1">
-                        <button onClick={saveEdit} className="text-emerald-600 hover:text-emerald-700"><Check className="h-4 w-4" /></button>
-                        <button onClick={() => setEditingId(null)} className="text-slate-400 hover:text-slate-600"><X className="h-4 w-4" /></button>
+                      <input
+                        type="text"
+                        value={draft.category || ''}
+                        onChange={(e) => setDraft({ ...draft, category: e.target.value })}
+                        className="col-span-2 rounded-lg border border-slate-300 px-2.5 py-1.5 text-base sm:order-3 sm:col-span-2 sm:rounded sm:px-2 sm:py-1 sm:text-sm"
+                      />
+                      <div className="col-span-2 flex justify-end gap-2 sm:order-5 sm:col-span-1">
+                        <button
+                          onClick={saveEdit}
+                          className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg bg-emerald-50 text-emerald-600 hover:bg-emerald-100 sm:min-h-0 sm:min-w-0 sm:bg-transparent sm:p-1"
+                          title="Zapisz"
+                        >
+                          <Check className="h-4 w-4" />
+                        </button>
+                        <button
+                          onClick={() => setEditingId(null)}
+                          className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg bg-slate-100 text-slate-500 hover:bg-slate-200 sm:min-h-0 sm:min-w-0 sm:bg-transparent sm:p-1"
+                          title="Anuluj"
+                        >
+                          <X className="h-4 w-4" />
+                        </button>
                       </div>
                     </div>
                   ) : (
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                      <div className="flex items-start gap-3">
-                        <div className="mt-0.5 flex flex-col gap-1">
+                      <div className="flex items-start gap-2.5 sm:gap-3">
+                        <div className="mt-0.5 flex shrink-0 flex-col gap-1">
                           <div className="flex items-center gap-1.5 rounded-md bg-slate-100 px-2 py-1 text-xs font-medium text-slate-600">
                             <Calendar className="h-3.5 w-3.5" />
                             {formatDisplayDate(item.date)}
@@ -256,11 +269,11 @@ export default function TimelineTab({ items, onCreate, onUpdate, onDelete }) {
                             </span>
                           )}
                         </div>
-                        <div>
-                          <p className={`text-sm font-medium ${isDone ? 'text-slate-400 line-through' : 'text-slate-800'}`}>
+                        <div className="min-w-0">
+                          <p className={`break-words text-sm font-medium ${isDone ? 'text-slate-400 line-through' : 'text-slate-800'}`}>
                             {item.task}
                           </p>
-                          <div className="mt-0.5 flex items-center gap-2">
+                          <div className="mt-0.5 flex flex-wrap items-center gap-2">
                             <span className="text-xs text-slate-500">{item.category}</span>
                             {isNext && (
                               <span className="rounded bg-[#0047A0]/10 px-1.5 py-0.5 text-[10px] font-semibold text-[#0047A0]">
@@ -270,22 +283,32 @@ export default function TimelineTab({ items, onCreate, onUpdate, onDelete }) {
                           </div>
                         </div>
                       </div>
-                      <div className="flex items-center justify-between gap-2 sm:justify-end">
+                      <div className="flex items-center justify-between gap-2 border-t border-slate-100 pt-2.5 sm:justify-end sm:border-t-0 sm:pt-0">
                         <select
                           value={item.status}
                           onChange={(e) => onUpdate({ ...item, status: e.target.value })}
-                          className={`rounded-full px-3 py-1 text-xs font-medium focus:outline-none ${STATUS_STYLE[item.status] || STATUS_STYLE['Do zrobienia']}`}
+                          className={`min-h-[34px] rounded-full px-3 py-1 text-xs font-medium focus:outline-none sm:min-h-0 ${STATUS_STYLE[item.status] || STATUS_STYLE['Do zrobienia']}`}
                         >
                           {STATUSES.map((s) => (
                             <option key={s} value={s}>{s}</option>
                           ))}
                         </select>
-                        <button onClick={() => startEdit(item)} className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600" title="Edytuj">
-                          <Pencil className="h-3.5 w-3.5" />
-                        </button>
-                        <button onClick={() => onDelete(item.id)} className="rounded p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600" title="Usuń">
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
+                        <div className="flex items-center gap-1">
+                          <button
+                            onClick={() => startEdit(item)}
+                            className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600 active:bg-slate-100 sm:min-h-0 sm:min-w-0 sm:p-1"
+                            title="Edytuj"
+                          >
+                            <Pencil className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+                          </button>
+                          <button
+                            onClick={() => onDelete(item.id)}
+                            className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600 active:bg-rose-50 sm:min-h-0 sm:min-w-0 sm:p-1"
+                            title="Usuń"
+                          >
+                            <Trash2 className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+                          </button>
+                        </div>
                       </div>
                     </div>
                   )}

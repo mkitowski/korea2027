@@ -82,17 +82,17 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen pb-20 sm:pb-8">
-      <header className="sticky top-0 z-10 border-b border-slate-200/80 bg-white/90 backdrop-blur-sm">
+    <div className="min-h-screen pb-[calc(5.25rem+env(safe-area-inset-bottom))] sm:pb-8">
+      <header className="sticky top-0 z-20 border-b border-slate-200/80 bg-white/95 backdrop-blur-md">
         <div className="h-1 w-full bg-gradient-to-r from-[#CD2E3A] via-slate-200 to-[#0047A0]" />
-        <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
-          <div className="flex items-center gap-2.5">
+        <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-3 py-2.5 sm:px-4 sm:py-3">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-2.5">
             <TaegeukMark className="h-6 w-6 shrink-0" />
             <div className="flex items-baseline gap-2">
-              <h1 className="text-lg font-bold tracking-tight text-slate-900">Korea 2027</h1>
+              <h1 className="truncate text-base font-bold tracking-tight text-slate-900 sm:text-lg">Korea 2027</h1>
               <span className="hidden text-xs font-medium text-[#0047A0] sm:inline">한국 여행</span>
             </div>
-            <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${isRemoteEnabled() ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}`}>
+            <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium ${isRemoteEnabled() ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}`}>
               {isRemoteEnabled() ? 'Google Sheets' : 'Tryb lokalny'}
             </span>
           </div>
@@ -116,29 +116,30 @@ export default function App() {
           <button
             onClick={load}
             disabled={loading}
-            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-50"
+            className="inline-flex min-h-[40px] min-w-[40px] shrink-0 items-center justify-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50 active:bg-slate-100 disabled:opacity-50 sm:min-h-0 sm:min-w-0"
             title="Odśwież dane"
+            aria-label="Odśwież dane"
           >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`h-4 w-4 sm:h-3.5 sm:w-3.5 ${loading ? 'animate-spin' : ''}`} />
             <span className="hidden sm:inline">Odśwież</span>
           </button>
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl px-4 py-6">
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-white/90 px-4 py-3 shadow-xs">
-          <div className="flex items-center gap-2.5">
-            <span className="text-lg" aria-hidden="true">🇰🇷</span>
+      <main className="mx-auto max-w-5xl px-3 py-4 sm:px-4 sm:py-6">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-white/90 px-3.5 py-2.5 shadow-xs sm:mb-5 sm:gap-3 sm:px-4 sm:py-3">
+          <div className="flex items-start gap-2.5 sm:items-center">
+            <span className="mt-0.5 text-lg sm:mt-0" aria-hidden="true">🇰🇷</span>
             <div>
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                 <span className="text-sm font-semibold text-slate-900">Korea Południowa · 대한민국</span>
-                <span className="rounded-full bg-[#CD2E3A]/10 px-2 py-0.5 text-xs font-medium text-[#CD2E3A]">
+                <span className="rounded-full bg-[#CD2E3A]/10 px-2 py-0.5 text-[11px] font-medium text-[#CD2E3A] sm:text-xs">
                   15–26 lutego 2027
                 </span>
               </div>
-              <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500">
+              <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-slate-500 sm:mt-0.5 sm:gap-x-2">
                 <span className="inline-flex items-center gap-1">
-                  <MapPin className="h-3 w-3 text-[#0047A0]" />
+                  <MapPin className="h-3 w-3 shrink-0 text-[#0047A0]" />
                   인천·송도 Incheon / Songdo
                 </span>
                 <span>→</span>
@@ -148,7 +149,7 @@ export default function App() {
               </div>
             </div>
           </div>
-          <span className="text-xs font-medium text-slate-400">즐거운 여행 되세요!</span>
+          <span className="hidden text-xs font-medium text-slate-400 sm:inline">즐거운 여행 되세요!</span>
         </div>
 
         <KoreaLiveBar />
@@ -185,19 +186,25 @@ export default function App() {
         )}
       </main>
 
-      <nav className="fixed bottom-0 left-0 right-0 z-10 flex border-t border-slate-200 bg-white sm:hidden">
-        {TABS.map(({ id, label, icon: Icon }) => (
-          <button
-            key={id}
-            onClick={() => setTab(id)}
-            className={`flex flex-1 flex-col items-center gap-1 py-2.5 text-xs font-medium ${
-              tab === id ? 'text-[#0047A0]' : 'text-slate-500'
-            }`}
-          >
-            <Icon className="h-5 w-5" />
-            {label}
-          </button>
-        ))}
+      <nav className="fixed bottom-0 left-0 right-0 z-20 flex border-t border-slate-200/90 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md sm:hidden">
+        {TABS.map(({ id, label, icon: Icon }) => {
+          const active = tab === id;
+          return (
+            <button
+              key={id}
+              onClick={() => setTab(id)}
+              className={`relative flex min-h-[56px] flex-1 flex-col items-center justify-center gap-1 py-2 text-xs font-medium transition active:bg-slate-50 ${
+                active ? 'text-[#0047A0]' : 'text-slate-500'
+              }`}
+            >
+              {active && (
+                <span className="absolute top-0 h-0.5 w-10 rounded-full bg-[#0047A0]" />
+              )}
+              <Icon className="h-5 w-5" />
+              <span>{label}</span>
+            </button>
+          );
+        })}
       </nav>
     </div>
   );

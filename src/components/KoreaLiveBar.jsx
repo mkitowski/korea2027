@@ -71,12 +71,12 @@ export default function KoreaLiveBar() {
   const renderWeatherCard = (city, hangul, current) => {
     if (weatherError) {
       return (
-        <div className="flex items-center justify-between rounded-xl border border-slate-200/80 bg-white/90 px-3.5 py-2.5 shadow-xs">
+        <div className="flex items-center justify-between rounded-xl border border-slate-200/80 bg-white/90 px-3 py-2 shadow-xs sm:px-3.5 sm:py-2.5">
           <div>
             <p className="text-xs font-medium text-slate-500">
               {city} <span className="text-slate-400">{hangul}</span>
             </p>
-            <p className="text-xs text-slate-400">Brak danych pogodowych</p>
+            <p className="text-[11px] text-slate-400 sm:text-xs">Brak danych</p>
           </div>
         </div>
       );
@@ -84,12 +84,12 @@ export default function KoreaLiveBar() {
 
     if (!current) {
       return (
-        <div className="flex items-center justify-between rounded-xl border border-slate-200/80 bg-white/90 px-3.5 py-2.5 shadow-xs">
+        <div className="flex items-center justify-between rounded-xl border border-slate-200/80 bg-white/90 px-3 py-2 shadow-xs sm:px-3.5 sm:py-2.5">
           <div>
             <p className="text-xs font-medium text-slate-500">
               {city} <span className="text-slate-400">{hangul}</span>
             </p>
-            <p className="text-xs text-slate-400">Ładowanie pogody...</p>
+            <p className="text-[11px] text-slate-400 sm:text-xs">Ładowanie...</p>
           </div>
         </div>
       );
@@ -100,20 +100,20 @@ export default function KoreaLiveBar() {
     const wind = Math.round(current.wind_speed_10m);
 
     return (
-      <div className="flex items-center justify-between rounded-xl border border-slate-200/80 bg-white/90 px-3.5 py-2.5 shadow-xs">
-        <div>
-          <p className="text-xs font-medium text-slate-500">
+      <div className="flex items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-white/90 px-3 py-2 shadow-xs sm:px-3.5 sm:py-2.5">
+        <div className="min-w-0">
+          <p className="truncate text-xs font-medium text-slate-500">
             {city} <span className="text-slate-400">{hangul}</span>
           </p>
-          <div className="mt-0.5 flex items-baseline gap-2">
-            <span className="text-lg font-bold text-slate-900">{temp}°C</span>
-            <span className="text-xs text-slate-600">{label}</span>
+          <div className="mt-0.5 flex flex-wrap items-baseline gap-x-1.5 gap-y-0">
+            <span className="text-base font-bold text-slate-900 sm:text-lg">{temp}°C</span>
+            <span className="truncate text-[11px] text-slate-600 sm:text-xs">{label}</span>
           </div>
         </div>
-        <div className="flex flex-col items-end gap-1">
-          <Icon className="h-5 w-5 text-[#0047A0]" />
-          <span className="inline-flex items-center gap-1 text-[11px] text-slate-400">
-            <Wind className="h-3 w-3" />
+        <div className="flex shrink-0 flex-col items-end gap-0.5 sm:gap-1">
+          <Icon className="h-4 w-4 text-[#0047A0] sm:h-5 sm:w-5" />
+          <span className="inline-flex items-center gap-0.5 text-[10px] text-slate-400 sm:gap-1 sm:text-[11px]">
+            <Wind className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
             {wind} km/h
           </span>
         </div>
@@ -122,18 +122,18 @@ export default function KoreaLiveBar() {
   };
 
   return (
-    <div className="mb-5 grid gap-3 sm:grid-cols-3">
-      <div className="flex items-center justify-between rounded-xl border border-slate-200/80 bg-white/90 px-3.5 py-2.5 shadow-xs">
+    <div className="mb-4 grid grid-cols-2 gap-2.5 sm:mb-5 sm:grid-cols-3 sm:gap-3">
+      <div className="col-span-2 flex items-center justify-between rounded-xl border border-slate-200/80 bg-white/90 px-3.5 py-2 shadow-xs sm:col-span-1 sm:py-2.5">
         <div>
           <p className="text-xs font-medium text-slate-500">
             Czas w Korei <span className="text-slate-400">KST (UTC+9)</span>
           </p>
           <div className="mt-0.5 flex items-baseline gap-2">
-            <span className="font-mono text-lg font-bold text-[#0047A0]">{koreaTime.time}</span>
+            <span className="font-mono text-base font-bold text-[#0047A0] sm:text-lg">{koreaTime.time}</span>
             <span className="text-xs text-slate-500">{koreaTime.date}</span>
           </div>
         </div>
-        <Clock className="h-5 w-5 text-[#CD2E3A]" />
+        <Clock className="h-5 w-5 shrink-0 text-[#CD2E3A]" />
       </div>
 
       {renderWeatherCard('Seul', '서울', weather?.seoul)}
