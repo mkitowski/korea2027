@@ -1,0 +1,204 @@
+import { useEffect, useState } from 'react';
+import { Backpack, CalendarClock, MapPin, RefreshCw, Wallet } from 'lucide-react';
+import { fetchAll, INITIAL_DATA, isRemoteEnabled, mutateSheet } from './api/sheets';
+import PackingTab from './components/PackingTab';
+import TimelineTab from './components/TimelineTab';
+import BudgetTab from './components/BudgetTab';
+import KoreaLiveBar from './components/KoreaLiveBar';
+
+function TaegeukMark({ className = 'h-6 w-6' }) {
+  return (
+    <svg viewBox="0 0 64 64" className={className} aria-hidden="true">
+      <circle cx="32" cy="32" r="30" fill="#ffffff" stroke="#e2e8f0" strokeWidth="2" />
+      <path d="M32 6a26 26 0 0 1 0 52 13 13 0 0 1 0-26 13 13 0 0 0 0-26z" fill="#0047A0" />
+      <path d="M32 6a26 26 0 0 0 0 52 13 13 0 0 0 0-26 13 13 0 0 1 0-26z" fill="#CD2E3A" />
+    </svg>
+  );
+}
+
+const TABS = [
+  { id: 'Packing', label: 'Lista rzeczy', hangul: '준비물', icon: Backpack },
+  { id: 'Timeline', label: 'Timeline', hangul: '일정', icon: CalendarClock },
+  { id: 'Budget', label: 'Budżet', hangul: '예산', icon: Wallet },
+];
+
+export default function App() {
+  const [tab, setTab] = useState('Packing');
+  const [data, setData] = useState(INITIAL_DATA);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  const load = async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const res = await fetchAll();
+      setData(res);
+    } catch (err) {
+      setError(`Błąd pobierania danych (${err.message}).`);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    load();
+  }, []);
+
+  const handleCreate = async (sheet, item) => {
+    setData((prev) => ({ ...prev, [sheet]: [...prev[sheet], item] }));
+    try {
+      await mutateSheet(sheet, 'create', { item });
+    } catch (err) {
+      setError(`Błąd zapisu (${err.message})`);
+      load();
+    }
+  };
+
+  const handleUpdate = async (sheet, item) => {
+    setData((prev) => ({
+      ...prev,
+      [sheet]: prev[sheet].map((r) => (r.id === item.id ? item : r)),
+    }));
+    try {
+      await mutateSheet(sheet, 'update', { item });
+    } catch (err) {
+      setError(`Błąd aktualizacji (${err.message})`);
+      load();
+    }
+  };
+
+  const handleDelete = async (sheet, id) => {
+    setData((prev) => ({
+      ...prev,
+      [sheet]: prev[sheet].filter((r) => r.id !== id),
+    }));
+    try {
+      await mutateSheet(sheet, 'delete', { id });
+    } catch (err) {
+      setError(`Błąd usuwania (${err.message})`);
+      load();
+    }
+  };
+
+  return (
+    <div className="min-h-screen pb-20 sm:pb-8">
+      <header className="sticky top-0 z-10 border-b border-slate-200/80 bg-white/90 backdrop-blur-sm">
+        <div className="h-1 w-full bg-gradient-to-r from-[#CD2E3A] via-slate-200 to-[#0047A0]" />
+        <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
+          <div className="flex items-center gap-2.5">
+            <TaegeukMark className="h-6 w-6 shrink-0" />
+            <div className="flex items-baseline gap-2">
+              <h1 className="text-lg font-bold tracking-tight text-slate-900">Korea 2027</h1>
+              <span className="hidden text-xs font-medium text-[#0047A0] sm:inline">한국 여행</span>
+            </div>
+            <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${isRemoteEnabled() ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}`}>
+              {isRemoteEnabled() ? 'Google Sheets' : 'Tryb lokalny'}
+            </span>
+          </div>
+
+          <nav className="hidden gap-1 sm:flex">
+            {TABS.map(({ id, label, hangul, icon: Icon }) => (
+              <button
+                key={id}
+                onClick={() => setTab(id)}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition ${
+                  tab === id ? 'bg-[#0047A0]/10 text-[#0047A0]' : 'text-slate-600 hover:bg-slate-100'
+                }`}
+              >
+                <Icon className="h-4 w-4" />
+                <span>{label}</span>
+                <span className="text-[11px] opacity-60">{hangul}</span>
+              </button>
+            ))}
+          </nav>
+
+          <button
+            onClick={load}
+            disabled={loading}
+            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-50"
+            title="Odśwież dane"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+            <span className="hidden sm:inline">Odśwież</span>
+          </button>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-5xl px-4 py-6">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-white/90 px-4 py-3 shadow-xs">
+          <div className="flex items-center gap-2.5">
+            <span className="text-lg" aria-hidden="true">🇰🇷</span>
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-sm font-semibold text-slate-900">Korea Południowa · 대한민국</span>
+                <span className="rounded-full bg-[#CD2E3A]/10 px-2 py-0.5 text-xs font-medium text-[#CD2E3A]">
+                  15–26 lutego 2027
+                </span>
+              </div>
+              <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500">
+                <span className="inline-flex items-center gap-1">
+                  <MapPin className="h-3 w-3 text-[#0047A0]" />
+                  인천·송도 Incheon / Songdo
+                </span>
+                <span>→</span>
+                <span>제주·서귀포 Jeju / Seogwipo</span>
+                <span>→</span>
+                <span>서울 Seul</span>
+              </div>
+            </div>
+          </div>
+          <span className="text-xs font-medium text-slate-400">즐거운 여행 되세요!</span>
+        </div>
+
+        <KoreaLiveBar />
+
+        {error && (
+          <div className="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-4 py-2.5 text-sm text-rose-700">
+            {error}
+          </div>
+        )}
+
+        {tab === 'Packing' && (
+          <PackingTab
+            items={data.Packing}
+            onCreate={(item) => handleCreate('Packing', item)}
+            onUpdate={(item) => handleUpdate('Packing', item)}
+            onDelete={(id) => handleDelete('Packing', id)}
+          />
+        )}
+        {tab === 'Timeline' && (
+          <TimelineTab
+            items={data.Timeline}
+            onCreate={(item) => handleCreate('Timeline', item)}
+            onUpdate={(item) => handleUpdate('Timeline', item)}
+            onDelete={(id) => handleDelete('Timeline', id)}
+          />
+        )}
+        {tab === 'Budget' && (
+          <BudgetTab
+            items={data.Budget}
+            onCreate={(item) => handleCreate('Budget', item)}
+            onUpdate={(item) => handleUpdate('Budget', item)}
+            onDelete={(id) => handleDelete('Budget', id)}
+          />
+        )}
+      </main>
+
+      <nav className="fixed bottom-0 left-0 right-0 z-10 flex border-t border-slate-200 bg-white sm:hidden">
+        {TABS.map(({ id, label, icon: Icon }) => (
+          <button
+            key={id}
+            onClick={() => setTab(id)}
+            className={`flex flex-1 flex-col items-center gap-1 py-2.5 text-xs font-medium ${
+              tab === id ? 'text-[#0047A0]' : 'text-slate-500'
+            }`}
+          >
+            <Icon className="h-5 w-5" />
+            {label}
+          </button>
+        ))}
+      </nav>
+    </div>
+  );
+}
