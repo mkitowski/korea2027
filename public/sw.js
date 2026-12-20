@@ -1,4 +1,4 @@
-const CACHE_NAME = 'korea-2027-v1';
+const CACHE_NAME = 'korea-2027-v2';
 
 const APP_SHELL = [
   './',
@@ -7,6 +7,19 @@ const APP_SHELL = [
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/apple-touch-icon.png',
+  './audio/phrases/hello.mp3',
+  './audio/phrases/thanks.mp3',
+  './audio/phrases/excuse.mp3',
+  './audio/phrases/no-korean.mp3',
+  './audio/phrases/no-meat.mp3',
+  './audio/phrases/not-spicy.mp3',
+  './audio/phrases/water.mp3',
+  './audio/phrases/bill.mp3',
+  './audio/phrases/card.mp3',
+  './audio/phrases/how-much.mp3',
+  './audio/phrases/charge-tmoney.mp3',
+  './audio/phrases/stop-here.mp3',
+  './audio/phrases/where-toilet.mp3',
 ];
 
 self.addEventListener('install', (event) => {

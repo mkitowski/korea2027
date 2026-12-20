@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Clock, Cloud, CloudFog, CloudLightning, CloudRain, CloudSnow, CloudSun, Sun, Wind } from 'lucide-react';
 
 const WEATHER_URL =
-  'https://api.open-meteo.com/v1/forecast?latitude=37.5665,33.4996&longitude=126.9780,126.5312&current=temperature_2m,weather_code,wind_speed_10m&timezone=Asia%2FSeoul';
+  'https://api.open-meteo.com/v1/forecast?latitude=37.5665,33.4996,54.3520&longitude=126.9780,126.5312,18.6466&current=temperature_2m,weather_code,wind_speed_10m&timezone=Europe%2FWarsaw';
 
 function describeWeather(code) {
   if (code === 0) return { label: 'Bezchmurnie', Icon: Sun };
@@ -77,10 +77,11 @@ export default function KoreaLiveBar({ mode = 'all' }) {
         const res = await fetch(WEATHER_URL);
         if (!res.ok) throw new Error('Weather fetch failed');
         const data = await res.json();
-        if (!active || !Array.isArray(data) || data.length < 2) return;
+        if (!active || !Array.isArray(data) || data.length < 3) return;
         setWeather({
           seoul: data[0].current,
           jeju: data[1].current,
+          gdansk: data[2].current,
         });
         setWeatherError(false);
       } catch {
@@ -152,24 +153,17 @@ export default function KoreaLiveBar({ mode = 'all' }) {
   return (
     <>
       {mode !== 'desktop' && (
-        <div className="grid grid-cols-4 border-t border-slate-100 px-2 py-1.5 sm:hidden">
+        <div className="grid grid-cols-5 border-t border-slate-100 px-1 py-1.5 sm:hidden">
         <div className="flex min-w-0 items-center justify-center gap-1 border-r border-slate-100 px-1">
           <Clock className="h-3.5 w-3.5 shrink-0 text-[#CD2E3A]" />
           <div className="min-w-0 text-center">
-            <p className="text-[9px] font-medium text-slate-400">Korea</p>
+            <p className="text-[9px] font-medium text-slate-400">🇰🇷 Korea</p>
             <p className="font-mono text-xs font-bold text-[#0047A0]">{clocks.korea.time.slice(0, 5)}</p>
-          </div>
-        </div>
-        <div className="flex min-w-0 items-center justify-center gap-1 border-r border-slate-100 px-1">
-          <Clock className="h-3.5 w-3.5 shrink-0 text-slate-400" />
-          <div className="min-w-0 text-center">
-            <p className="text-[9px] font-medium text-slate-400">Gdańsk</p>
-            <p className="font-mono text-xs font-bold text-slate-800">{clocks.gdansk.time.slice(0, 5)}</p>
           </div>
         </div>
         {['seoul', 'jeju'].map((cityKey) => {
           const current = weather?.[cityKey];
-          const cityName = cityKey === 'seoul' ? 'SEL' : '제주';
+          const cityName = cityKey === 'seoul' ? 'Seul' : 'Jeju';
           if (!current) {
             return (
               <div key={cityKey} className="flex min-w-0 items-center justify-center px-1 text-center">
@@ -191,15 +185,45 @@ export default function KoreaLiveBar({ mode = 'all' }) {
             </div>
           );
         })}
+        <div className="flex min-w-0 items-center justify-center gap-1 border-l-2 border-slate-300 bg-slate-50 px-1">
+          <Clock className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+          <div className="min-w-0 text-center">
+            <p className="text-[9px] font-medium text-slate-400">🇵🇱 Polska</p>
+            <p className="font-mono text-xs font-bold text-slate-800">{clocks.gdansk.time.slice(0, 5)}</p>
+          </div>
+        </div>
+        {(() => {
+          const current = weather?.gdansk;
+          if (!current) {
+            return (
+              <div className="flex min-w-0 items-center justify-center px-1 text-center">
+                <div>
+                  <p className="text-[9px] font-medium text-slate-400">Gdańsk</p>
+                  <p className="text-[11px] text-slate-400">--°C</p>
+                </div>
+              </div>
+            );
+          }
+          const { Icon } = describeWeather(current.weather_code);
+          return (
+            <div className="flex min-w-0 items-center justify-center gap-1 px-1 text-center">
+              <Icon className="h-3.5 w-3.5 shrink-0 text-[#0047A0]" />
+              <div className="min-w-0">
+                <p className="text-[9px] font-medium text-slate-400">Gdańsk</p>
+                <p className="text-xs font-bold text-slate-900">{Math.round(current.temperature_2m)}°C</p>
+              </div>
+            </div>
+          );
+        })()}
         </div>
       )}
 
       {mode !== 'header' && (
-        <div className="mb-4 hidden grid-cols-2 gap-2.5 sm:mb-5 sm:grid lg:grid-cols-4 sm:gap-3">
+        <div className="mb-4 hidden grid-cols-2 gap-2.5 sm:mb-5 sm:grid lg:grid-cols-5 sm:gap-3">
         <div className="flex items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-white/90 px-3 py-2 shadow-xs sm:px-3.5 sm:py-2.5">
           <div className="min-w-0">
             <p className="truncate text-xs font-medium text-slate-500">
-              Czas w Korei <span className="text-slate-400">KST ({clocks.offsetLabel})</span>
+              🇰🇷 Czas w Korei <span className="text-slate-400">KST ({clocks.offsetLabel})</span>
             </p>
             <div className="mt-0.5 flex flex-wrap items-baseline gap-x-2 gap-y-0">
               <span className="font-mono text-base font-bold text-[#0047A0] sm:text-lg">{clocks.korea.time}</span>
@@ -209,10 +233,13 @@ export default function KoreaLiveBar({ mode = 'all' }) {
           <Clock className="h-4 w-4 shrink-0 text-[#CD2E3A] sm:h-5 sm:w-5" />
         </div>
 
-        <div className="flex items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-white/90 px-3 py-2 shadow-xs sm:px-3.5 sm:py-2.5">
+        {renderWeatherCard('Seul', '서울', weather?.seoul)}
+        {renderWeatherCard('Jeju', '제주', weather?.jeju)}
+
+        <div className="flex items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-white/90 px-3 py-2 shadow-xs sm:px-3.5 sm:py-2.5 lg:border-l-2 lg:border-l-slate-300 lg:pl-4">
           <div className="min-w-0">
             <p className="truncate text-xs font-medium text-slate-500">
-              Czas w Gdańsku <span className="text-slate-400">PL</span>
+              🇵🇱 Czas w Polsce
             </p>
             <div className="mt-0.5 flex flex-wrap items-baseline gap-x-2 gap-y-0">
               <span className="font-mono text-base font-bold text-slate-800 sm:text-lg">{clocks.gdansk.time}</span>
@@ -222,8 +249,7 @@ export default function KoreaLiveBar({ mode = 'all' }) {
           <Clock className="h-4 w-4 shrink-0 text-slate-400 sm:h-5 sm:w-5" />
         </div>
 
-        {renderWeatherCard('Seul', '서울', weather?.seoul)}
-        {renderWeatherCard('Jeju', '제주', weather?.jeju)}
+        {renderWeatherCard('Gdańsk', 'PL', weather?.gdansk)}
         </div>
       )}
     </>

@@ -35,7 +35,26 @@ describe('InfoTab', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('speaks Korean phrase via Web Speech API when available', async () => {
+  it('plays a local Korean audio file on mobile', async () => {
+    const user = userEvent.setup();
+    const play = vi.fn(() => Promise.resolve());
+    class MockAudio {
+      constructor(src) {
+        this.src = src;
+      }
+      pause() {}
+    }
+    MockAudio.prototype.play = play;
+    vi.stubGlobal('Audio', MockAudio);
+
+    render(<InfoTab />);
+
+    await user.click(screen.getByRole('button', { name: /Odsłuchaj Dzień dobry \/ Cześć/i }));
+
+    expect(play).toHaveBeenCalledTimes(1);
+  });
+
+  it('falls back to Web Speech API when local audio fails', async () => {
     const user = userEvent.setup();
     const speak = vi.fn();
     const cancel = vi.fn();
@@ -56,6 +75,13 @@ describe('InfoTab', () => {
       getVoices: vi.fn(() => [koreanVoice]),
     });
     vi.stubGlobal('SpeechSynthesisUtterance', MockUtterance);
+    vi.stubGlobal('Audio', class {
+      constructor() {}
+      play() {
+        return Promise.reject(new Error('Playback blocked'));
+      }
+      pause() {}
+    });
 
     render(<InfoTab />);
 

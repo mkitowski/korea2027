@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Check, Copy, Maximize2, MapPin, Phone, ShieldAlert, Sparkles, Volume2, X } from 'lucide-react';
 
 const PHRASES = [
@@ -8,6 +8,7 @@ const PHRASES = [
     pl: 'Dzień dobry / Cześć',
     ko: '안녕하세요',
     pron: 'An-njong-ha-se-jo',
+    audioSrc: './audio/phrases/hello.mp3',
   },
   {
     id: 'thanks',
@@ -15,6 +16,7 @@ const PHRASES = [
     pl: 'Dziękuję bardzo',
     ko: '감사합니다',
     pron: 'Kam-sa-ham-ni-da',
+    audioSrc: './audio/phrases/thanks.mp3',
   },
   {
     id: 'excuse',
@@ -22,6 +24,7 @@ const PHRASES = [
     pl: 'Przepraszam (zaczepienie / uwaga)',
     ko: '저기요 / 실례합니다',
     pron: 'Dżo-gi-jo / Sil-le-ham-ni-da',
+    audioSrc: './audio/phrases/excuse.mp3',
   },
   {
     id: 'no-korean',
@@ -29,6 +32,7 @@ const PHRASES = [
     pl: 'Nie mówię po koreańsku',
     ko: '한국어를 못 해요',
     pron: 'Han-gu-go-ryl mot he-jo',
+    audioSrc: './audio/phrases/no-korean.mp3',
   },
   {
     id: 'no-meat',
@@ -36,6 +40,7 @@ const PHRASES = [
     pl: 'Poproszę bez mięsa',
     ko: '고기 빼주세요',
     pron: 'Ko-gi pe-dżu-se-jo',
+    audioSrc: './audio/phrases/no-meat.mp3',
   },
   {
     id: 'not-spicy',
@@ -43,6 +48,7 @@ const PHRASES = [
     pl: 'Nie jem ostrego / Proszę łagodne',
     ko: '안 맵게 해주세요',
     pron: 'An mep-ke he-dżu-se-jo',
+    audioSrc: './audio/phrases/not-spicy.mp3',
   },
   {
     id: 'water',
@@ -50,6 +56,7 @@ const PHRASES = [
     pl: 'Poproszę wodę',
     ko: '물 좀 주세요',
     pron: 'Mul dżom dżu-se-jo',
+    audioSrc: './audio/phrases/water.mp3',
   },
   {
     id: 'bill',
@@ -57,6 +64,7 @@ const PHRASES = [
     pl: 'Poproszę rachunek',
     ko: '계산해 주세요',
     pron: 'Kie-san-he dżu-se-jo',
+    audioSrc: './audio/phrases/bill.mp3',
   },
   {
     id: 'card',
@@ -64,6 +72,7 @@ const PHRASES = [
     pl: 'Czy mogę zapłacić kartą?',
     ko: '카드 결제 되나요?',
     pron: 'Ka-dy kiol-dże dłe-na-jo?',
+    audioSrc: './audio/phrases/card.mp3',
   },
   {
     id: 'how-much',
@@ -71,6 +80,7 @@ const PHRASES = [
     pl: 'Ile to kosztuje?',
     ko: '얼마예요?',
     pron: 'Ol-ma-je-jo?',
+    audioSrc: './audio/phrases/how-much.mp3',
   },
   {
     id: 'tmoney',
@@ -78,6 +88,7 @@ const PHRASES = [
     pl: 'Chcę doładować kartę T-money',
     ko: '티머니 충전해 주세요',
     pron: 'Ti-mo-ni czung-dżon-he dżu-se-jo',
+    audioSrc: './audio/phrases/charge-tmoney.mp3',
   },
   {
     id: 'stop-here',
@@ -85,6 +96,7 @@ const PHRASES = [
     pl: 'Proszę zatrzymać się tutaj (taxi)',
     ko: '여기서 세워 주세요',
     pron: 'Jo-gi-so se-ło dżu-se-jo',
+    audioSrc: './audio/phrases/stop-here.mp3',
   },
   {
     id: 'toilet',
@@ -92,6 +104,7 @@ const PHRASES = [
     pl: 'Gdzie jest toaleta?',
     ko: '화장실이 어디예요?',
     pron: 'Hła-dżang-si-ri o-di-je-jo?',
+    audioSrc: './audio/phrases/where-toilet.mp3',
   },
 ];
 
@@ -127,6 +140,7 @@ export default function InfoTab() {
   const [speakingId, setSpeakingId] = useState(null);
   const [fullscreenPhrase, setFullscreenPhrase] = useState(null);
   const [speechVoices, setSpeechVoices] = useState([]);
+  const audioRef = useRef(null);
 
   const canSpeak = typeof window !== 'undefined'
     && 'speechSynthesis' in window
@@ -148,6 +162,35 @@ export default function InfoTab() {
   }, [canSpeak]);
 
   const speakPhrase = (phrase) => {
+    if (phrase.audioSrc) {
+      if (audioRef.current) {
+        audioRef.current.pause();
+        audioRef.current.currentTime = 0;
+      }
+
+      const audio = new Audio(phrase.audioSrc);
+      audioRef.current = audio;
+      setSpeakingId(phrase.id);
+      audio.onended = () => setSpeakingId((prev) => (prev === phrase.id ? null : prev));
+      audio.onerror = () => {
+        setSpeakingId((prev) => (prev === phrase.id ? null : prev));
+        speakWithSystemVoice(phrase);
+      };
+
+      const playPromise = audio.play();
+      if (playPromise?.catch) {
+        playPromise.catch(() => {
+          setSpeakingId((prev) => (prev === phrase.id ? null : prev));
+          speakWithSystemVoice(phrase);
+        });
+      }
+      return;
+    }
+
+    speakWithSystemVoice(phrase);
+  };
+
+  const speakWithSystemVoice = (phrase) => {
     if (!canSpeak) return;
     const synthesis = window.speechSynthesis;
     synthesis.cancel();
@@ -249,7 +292,7 @@ export default function InfoTab() {
                 <p className="text-xs text-[#0047A0]">{phrase.pron}</p>
               </div>
               <div className="flex shrink-0 items-center gap-1">
-                {canSpeak && (
+                {(canSpeak || phrase.audioSrc) && (
                   <button
                     type="button"
                     onClick={() => speakPhrase(phrase)}
@@ -387,7 +430,7 @@ export default function InfoTab() {
               {fullscreenPhrase.ko}
             </p>
             <p className="text-base font-medium text-[#0047A0]">{fullscreenPhrase.pron}</p>
-            {canSpeak && (
+            {(canSpeak || fullscreenPhrase.audioSrc) && (
               <button
                 type="button"
                 onClick={() => speakPhrase(fullscreenPhrase)}
