@@ -1,5 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
+import {
+  DEFAULT_KRW_PER_PLN,
+  fetchKrwRate,
+  loadCachedRate,
+  toPln,
+} from '../utils/currency';
 
 export default function BudgetTab({ items, onCreate, onUpdate, onDelete }) {
   const [form, setForm] = useState({
@@ -11,8 +17,26 @@ export default function BudgetTab({ items, onCreate, onUpdate, onDelete }) {
     note: '',
   });
 
-  const totalEstimated = items.reduce((sum, i) => sum + (Number(i.estimated) || 0), 0);
-  const totalActual = items.reduce((sum, i) => sum + (Number(i.actual) || 0), 0);
+  const cached = loadCachedRate();
+  const [krwPerPln, setKrwPerPln] = useState(cached?.rate || DEFAULT_KRW_PER_PLN);
+
+  useEffect(() => {
+    let active = true;
+    fetchKrwRate()
+      .then((res) => {
+        if (active && res) setKrwPerPln(res.rate);
+      })
+      .catch(() => {
+        // keep cached or default rate offline
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const hasKrwItems = items.some((i) => i.currency === 'KRW');
+  const totalEstimated = Math.round(items.reduce((sum, i) => sum + toPln(i.estimated, i.currency, krwPerPln), 0));
+  const totalActual = Math.round(items.reduce((sum, i) => sum + toPln(i.actual, i.currency, krwPerPln), 0));
   const remaining = totalEstimated - totalActual;
 
   const handleAdd = (e) => {
@@ -24,7 +48,7 @@ export default function BudgetTab({ items, onCreate, onUpdate, onDelete }) {
       item: form.item.trim(),
       estimated: Number(form.estimated) || 0,
       actual: Number(form.actual) || 0,
-      currency: form.currency.trim() || 'PLN',
+      currency: form.currency || 'PLN',
       note: form.note.trim(),
     });
     setForm({ category: 'Transport', item: '', estimated: '', actual: '', currency: 'PLN', note: '' });
@@ -54,6 +78,12 @@ export default function BudgetTab({ items, onCreate, onUpdate, onDelete }) {
           </p>
         </div>
       </div>
+
+      {hasKrwItems && (
+        <p className="text-xs text-slate-500">
+          Pozycje w KRW przeliczane automatycznie po kursie 1 PLN = {krwPerPln.toLocaleString('pl-PL', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} KRW.
+        </p>
+      )}
 
       <form onSubmit={handleAdd} className="grid grid-cols-2 gap-2 rounded-xl border border-slate-200 bg-white p-3.5 shadow-xs sm:grid-cols-12 sm:p-4">
         <input
@@ -86,12 +116,21 @@ export default function BudgetTab({ items, onCreate, onUpdate, onDelete }) {
           placeholder="Wydane"
           className="col-span-1 rounded-lg border border-slate-300 px-3 py-2 text-base sm:col-span-2 sm:text-sm"
         />
+        <select
+          aria-label="Waluta"
+          value={form.currency}
+          onChange={(e) => setForm({ ...form, currency: e.target.value })}
+          className="col-span-1 rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-base sm:col-span-1 sm:text-sm"
+        >
+          <option value="PLN">PLN</option>
+          <option value="KRW">KRW</option>
+        </select>
         <input
           type="text"
           value={form.note}
           onChange={(e) => setForm({ ...form, note: e.target.value })}
           placeholder="Notatka"
-          className="col-span-2 rounded-lg border border-slate-300 px-3 py-2 text-base sm:col-span-2 sm:text-sm"
+          className="col-span-1 rounded-lg border border-slate-300 px-3 py-2 text-base sm:col-span-1 sm:text-sm"
         />
         <button
           type="submit"
@@ -136,6 +175,11 @@ export default function BudgetTab({ items, onCreate, onUpdate, onDelete }) {
                   onBlur={(e) => updateAmount(row, 'estimated', e.target.value)}
                   className="w-full rounded-lg border border-slate-200 px-2.5 py-2 text-base text-slate-800 focus:border-[#0047A0] focus:outline-none"
                 />
+                {row.currency === 'KRW' && (
+                  <span className="mt-0.5 block text-[11px] text-slate-400">
+                    ≈ {Math.round(toPln(row.estimated, 'KRW', krwPerPln)).toLocaleString('pl-PL')} PLN
+                  </span>
+                )}
               </label>
               <label className="block">
                 <span className="mb-1 block text-[11px] font-medium uppercase tracking-wide text-slate-400">
@@ -148,6 +192,11 @@ export default function BudgetTab({ items, onCreate, onUpdate, onDelete }) {
                   onBlur={(e) => updateAmount(row, 'actual', e.target.value)}
                   className="w-full rounded-lg border border-slate-200 px-2.5 py-2 text-base text-slate-800 focus:border-[#0047A0] focus:outline-none"
                 />
+                {row.currency === 'KRW' && (
+                  <span className="mt-0.5 block text-[11px] text-slate-400">
+                    ≈ {Math.round(toPln(row.actual, 'KRW', krwPerPln)).toLocaleString('pl-PL')} PLN
+                  </span>
+                )}
               </label>
             </div>
 
@@ -191,6 +240,11 @@ export default function BudgetTab({ items, onCreate, onUpdate, onDelete }) {
                     onBlur={(e) => updateAmount(row, 'estimated', e.target.value)}
                     className="w-24 rounded border border-slate-200 px-2 py-1 text-sm focus:border-[#0047A0] focus:outline-none"
                   />
+                  {row.currency === 'KRW' && (
+                    <span className="block text-[11px] text-slate-400">
+                      ≈ {Math.round(toPln(row.estimated, 'KRW', krwPerPln)).toLocaleString('pl-PL')} PLN
+                    </span>
+                  )}
                 </td>
                 <td className="px-4 py-2.5">
                   <input
@@ -199,6 +253,11 @@ export default function BudgetTab({ items, onCreate, onUpdate, onDelete }) {
                     onBlur={(e) => updateAmount(row, 'actual', e.target.value)}
                     className="w-24 rounded border border-slate-200 px-2 py-1 text-sm focus:border-[#0047A0] focus:outline-none"
                   />
+                  {row.currency === 'KRW' && (
+                    <span className="block text-[11px] text-slate-400">
+                      ≈ {Math.round(toPln(row.actual, 'KRW', krwPerPln)).toLocaleString('pl-PL')} PLN
+                    </span>
+                  )}
                 </td>
                 <td className="px-4 py-2.5 text-slate-500">{row.currency}</td>
                 <td className="px-4 py-2.5 text-slate-500">{row.note}</td>

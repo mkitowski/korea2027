@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Backpack, CalendarClock, MapPin, RefreshCw, Wallet } from 'lucide-react';
+import { ArrowLeftRight, Backpack, BookOpen, CalendarClock, MapPin, Navigation, RefreshCw, Wallet } from 'lucide-react';
 import { fetchAll, INITIAL_DATA, isRemoteEnabled, mutateSheet } from './api/sheets';
 import PackingTab from './components/PackingTab';
 import TimelineTab from './components/TimelineTab';
 import BudgetTab from './components/BudgetTab';
+import CalculatorTab from './components/CalculatorTab';
+import MapTab from './components/MapTab';
+import InfoTab from './components/InfoTab';
 import KoreaLiveBar from './components/KoreaLiveBar';
 
 function TaegeukMark({ className = 'h-6 w-6' }) {
@@ -17,9 +20,12 @@ function TaegeukMark({ className = 'h-6 w-6' }) {
 }
 
 const TABS = [
-  { id: 'Packing', label: 'Lista rzeczy', hangul: '준비물', icon: Backpack },
-  { id: 'Timeline', label: 'Timeline', hangul: '일정', icon: CalendarClock },
-  { id: 'Budget', label: 'Budżet', hangul: '예산', icon: Wallet },
+  { id: 'Packing', label: 'Lista rzeczy', shortLabel: 'Lista', hangul: '준비물', icon: Backpack },
+  { id: 'Timeline', label: 'Timeline', shortLabel: 'Timeline', hangul: '일정', icon: CalendarClock },
+  { id: 'Budget', label: 'Budżet', shortLabel: 'Budżet', hangul: '예산', icon: Wallet },
+  { id: 'Calculator', label: 'Kalkulator', shortLabel: 'Kurs', hangul: '환율', icon: ArrowLeftRight },
+  { id: 'Map', label: 'Mapa', shortLabel: 'Mapa', hangul: '지도', icon: Navigation },
+  { id: 'Info', label: 'Info Korea', shortLabel: 'Info', hangul: '정보', icon: BookOpen },
 ];
 
 export default function App() {
@@ -28,9 +34,9 @@ export default function App() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  const load = async () => {
+  const load = async (clearError = true) => {
     setLoading(true);
-    setError('');
+    if (clearError) setError('');
     try {
       const res = await fetchAll();
       setData(res);
@@ -51,7 +57,7 @@ export default function App() {
       await mutateSheet(sheet, 'create', { item });
     } catch (err) {
       setError(`Błąd zapisu (${err.message})`);
-      load();
+      load(false);
     }
   };
 
@@ -64,7 +70,7 @@ export default function App() {
       await mutateSheet(sheet, 'update', { item });
     } catch (err) {
       setError(`Błąd aktualizacji (${err.message})`);
-      load();
+      load(false);
     }
   };
 
@@ -77,7 +83,7 @@ export default function App() {
       await mutateSheet(sheet, 'delete', { id });
     } catch (err) {
       setError(`Błąd usuwania (${err.message})`);
-      load();
+      load(false);
     }
   };
 
@@ -102,13 +108,15 @@ export default function App() {
               <button
                 key={id}
                 onClick={() => setTab(id)}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition ${
+                className={`inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-left font-medium transition ${
                   tab === id ? 'bg-[#0047A0]/10 text-[#0047A0]' : 'text-slate-600 hover:bg-slate-100'
                 }`}
               >
-                <Icon className="h-4 w-4" />
-                <span>{label}</span>
-                <span className="text-[11px] opacity-60">{hangul}</span>
+                <Icon className="h-4 w-4 shrink-0" />
+                <span className="flex flex-col leading-tight">
+                  <span className="text-sm">{label}</span>
+                  <span className="text-[10px] opacity-65">{hangul}</span>
+                </span>
               </button>
             ))}
           </nav>
@@ -184,24 +192,27 @@ export default function App() {
             onDelete={(id) => handleDelete('Budget', id)}
           />
         )}
+        {tab === 'Calculator' && <CalculatorTab />}
+        {tab === 'Map' && <MapTab />}
+        {tab === 'Info' && <InfoTab />}
       </main>
 
       <nav className="fixed bottom-0 left-0 right-0 z-20 flex border-t border-slate-200/90 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md sm:hidden">
-        {TABS.map(({ id, label, icon: Icon }) => {
+        {TABS.map(({ id, shortLabel, icon: Icon }) => {
           const active = tab === id;
           return (
             <button
               key={id}
               onClick={() => setTab(id)}
-              className={`relative flex min-h-[56px] flex-1 flex-col items-center justify-center gap-1 py-2 text-xs font-medium transition active:bg-slate-50 ${
+              className={`relative flex min-h-[56px] flex-1 flex-col items-center justify-center gap-1 py-2 text-[11px] font-medium transition active:bg-slate-50 ${
                 active ? 'text-[#0047A0]' : 'text-slate-500'
               }`}
             >
               {active && (
-                <span className="absolute top-0 h-0.5 w-10 rounded-full bg-[#0047A0]" />
+                <span className="absolute top-0 h-0.5 w-8 rounded-full bg-[#0047A0]" />
               )}
               <Icon className="h-5 w-5" />
-              <span>{label}</span>
+              <span>{shortLabel}</span>
             </button>
           );
         })}

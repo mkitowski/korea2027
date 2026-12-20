@@ -8,5 +8,8 @@ export default defineConfig({
     globals: true,
     setupFiles: './src/test/setup.js',
     include: ['src/**/*.test.{js,jsx}'],
+    env: {
+      VITE_SHEET_API_URL: '',
+    },
   },
 });

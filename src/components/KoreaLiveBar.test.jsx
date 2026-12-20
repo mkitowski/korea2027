@@ -19,6 +19,7 @@ describe('KoreaLiveBar', () => {
     render(<KoreaLiveBar />);
 
     expect(screen.getByText(/Czas w Korei/i)).toBeInTheDocument();
+    expect(screen.getByText(/Czas w Gdańsku/i)).toBeInTheDocument();
     expect(screen.getByText('Seul')).toBeInTheDocument();
     expect(screen.getByText('Jeju')).toBeInTheDocument();
 

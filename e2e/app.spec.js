@@ -13,6 +13,13 @@ test.beforeEach(async ({ page }) => {
       body: JSON.stringify(MOCK_WEATHER),
     });
   });
+  await page.route('https://api.frankfurter.app/**', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ date: '2027-01-01', rates: { KRW: 360 } }),
+    });
+  });
 });
 
 test.describe('Korea 2027 Trip Manager', () => {
@@ -77,6 +84,29 @@ test.describe('Korea 2027 Trip Manager', () => {
     } else {
       await expect(page.locator('table').getByText(budgetItem)).toBeVisible();
     }
+  });
+
+  test('uses calculator, map and Korean phrase flows', async ({ page, isMobile }) => {
+    await page.goto('./');
+
+    const nav = isMobile ? page.locator('nav').last() : page.locator('header nav');
+
+    await nav.getByRole('button', { name: /Kalkulator|Kurs/i }).click();
+    await page.getByLabel('Kwota w KRW').fill('36000');
+    await expect(page.getByLabel('Kwota w PLN')).toHaveValue('100.00');
+
+    await nav.getByRole('button', { name: /Mapa/i }).click();
+    await page.getByPlaceholder('Nazwa hotelu lub miejsca...').fill('Hotel Testowy');
+    await page.getByPlaceholder('Lat (np. 37.56)').fill('37.5651');
+    await page.getByPlaceholder('Lng (np. 126.97)').fill('126.9810');
+    await page.getByTitle('Dodaj punkt').click();
+    await expect(page.getByTitle('Mapa: Hotel Testowy')).toBeVisible();
+    await page.getByRole('button', { name: 'Usuń Hotel Testowy' }).click();
+    await expect(page.getByTitle('Mapa: Hotel Testowy')).toHaveCount(0);
+
+    await nav.getByRole('button', { name: /Info Korea|Info/i }).click();
+    await page.getByRole('button', { name: 'Jedzenie' }).click();
+    await expect(page.getByText('고기 빼주세요')).toBeVisible();
   });
 
   test('serves valid PWA manifest and icons', async ({ request }) => {

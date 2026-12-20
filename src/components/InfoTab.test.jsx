@@ -1,0 +1,63 @@
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import InfoTab from './InfoTab';
+
+describe('InfoTab', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+  it('renders offline phrases, places, emergency numbers and practical tips', () => {
+    render(<InfoTab />);
+
+    expect(screen.getByText(/Rozmówki offline/i)).toBeInTheDocument();
+    expect(screen.getByText('안녕하세요')).toBeInTheDocument();
+    expect(screen.getByText('인천국제공항')).toBeInTheDocument();
+    expect(screen.getByText('112')).toBeInTheDocument();
+    expect(screen.getByText('119')).toBeInTheDocument();
+    expect(screen.getByText('1330')).toBeInTheDocument();
+  });
+
+  it('filters phrases by category and opens fullscreen phrase modal', async () => {
+    const user = userEvent.setup();
+    render(<InfoTab />);
+
+    await user.click(screen.getByRole('button', { name: 'Jedzenie' }));
+    expect(screen.getByText('고기 빼주세요')).toBeInTheDocument();
+    expect(screen.queryByText('안녕하세요')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Pokaż Poproszę bez mięsa na dużym ekranie/i }));
+    expect(screen.getByRole('dialog', { name: 'Poproszę bez mięsa' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Zamknij podgląd' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('speaks Korean phrase via Web Speech API when available', async () => {
+    const user = userEvent.setup();
+    const speak = vi.fn();
+    const cancel = vi.fn();
+    class MockUtterance {
+      constructor(text) {
+        this.text = text;
+        this.lang = '';
+        this.rate = 1;
+      }
+    }
+
+    vi.stubGlobal('speechSynthesis', { speak, cancel });
+    vi.stubGlobal('SpeechSynthesisUtterance', MockUtterance);
+
+    render(<InfoTab />);
+
+    await user.click(screen.getByRole('button', { name: /Odsłuchaj Dzień dobry \/ Cześć/i }));
+
+    expect(cancel).toHaveBeenCalledTimes(1);
+    expect(speak).toHaveBeenCalledTimes(1);
+    expect(speak.mock.calls[0][0]).toMatchObject({
+      text: '안녕하세요',
+      lang: 'ko-KR',
+      rate: 0.9,
+    });
+  });
+});

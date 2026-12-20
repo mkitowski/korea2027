@@ -15,16 +15,15 @@ function describeWeather(code) {
   return { label: 'Zmiennie', Icon: CloudSun };
 }
 
-function getKoreaTime() {
-  const now = new Date();
+function formatZoneClock(timeZone, now) {
   const time = new Intl.DateTimeFormat('pl-PL', {
-    timeZone: 'Asia/Seoul',
+    timeZone,
     hour: '2-digit',
     minute: '2-digit',
     second: '2-digit',
   }).format(now);
   const date = new Intl.DateTimeFormat('pl-PL', {
-    timeZone: 'Asia/Seoul',
+    timeZone,
     weekday: 'short',
     day: '2-digit',
     month: '2-digit',
@@ -32,13 +31,42 @@ function getKoreaTime() {
   return { time, date };
 }
 
+function getHourOffsetBetween(baseTimeZone, targetTimeZone, now) {
+  const toUtcMs = (tz) => {
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone: tz,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    }).formatToParts(now);
+    const get = (type) => Number(parts.find((p) => p.type === type)?.value || 0);
+    const hour = get('hour') === 24 ? 0 : get('hour');
+    return Date.UTC(get('year'), get('month') - 1, get('day'), hour, get('minute'));
+  };
+
+  return Math.round((toUtcMs(targetTimeZone) - toUtcMs(baseTimeZone)) / 3600000);
+}
+
+function getClocksState() {
+  const now = new Date();
+  const offsetHours = getHourOffsetBetween('Europe/Warsaw', 'Asia/Seoul', now);
+  return {
+    korea: formatZoneClock('Asia/Seoul', now),
+    gdansk: formatZoneClock('Europe/Warsaw', now),
+    offsetLabel: offsetHours >= 0 ? `+${offsetHours}h` : `${offsetHours}h`,
+  };
+}
+
 export default function KoreaLiveBar() {
-  const [koreaTime, setKoreaTime] = useState(getKoreaTime);
+  const [clocks, setClocks] = useState(getClocksState);
   const [weather, setWeather] = useState(null);
   const [weatherError, setWeatherError] = useState(false);
 
   useEffect(() => {
-    const timer = setInterval(() => setKoreaTime(getKoreaTime()), 1000);
+    const timer = setInterval(() => setClocks(getClocksState()), 1000);
     return () => clearInterval(timer);
   }, []);
 
@@ -122,18 +150,31 @@ export default function KoreaLiveBar() {
   };
 
   return (
-    <div className="mb-4 grid grid-cols-2 gap-2.5 sm:mb-5 sm:grid-cols-3 sm:gap-3">
-      <div className="col-span-2 flex items-center justify-between rounded-xl border border-slate-200/80 bg-white/90 px-3.5 py-2 shadow-xs sm:col-span-1 sm:py-2.5">
-        <div>
-          <p className="text-xs font-medium text-slate-500">
-            Czas w Korei <span className="text-slate-400">KST (UTC+9)</span>
+    <div className="mb-4 grid grid-cols-2 gap-2.5 sm:mb-5 lg:grid-cols-4 sm:gap-3">
+      <div className="flex items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-white/90 px-3 py-2 shadow-xs sm:px-3.5 sm:py-2.5">
+        <div className="min-w-0">
+          <p className="truncate text-xs font-medium text-slate-500">
+            Czas w Korei <span className="text-slate-400">KST ({clocks.offsetLabel})</span>
           </p>
-          <div className="mt-0.5 flex items-baseline gap-2">
-            <span className="font-mono text-base font-bold text-[#0047A0] sm:text-lg">{koreaTime.time}</span>
-            <span className="text-xs text-slate-500">{koreaTime.date}</span>
+          <div className="mt-0.5 flex flex-wrap items-baseline gap-x-2 gap-y-0">
+            <span className="font-mono text-base font-bold text-[#0047A0] sm:text-lg">{clocks.korea.time}</span>
+            <span className="text-[11px] text-slate-500 sm:text-xs">{clocks.korea.date}</span>
           </div>
         </div>
-        <Clock className="h-5 w-5 shrink-0 text-[#CD2E3A]" />
+        <Clock className="h-4 w-4 shrink-0 text-[#CD2E3A] sm:h-5 sm:w-5" />
+      </div>
+
+      <div className="flex items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-white/90 px-3 py-2 shadow-xs sm:px-3.5 sm:py-2.5">
+        <div className="min-w-0">
+          <p className="truncate text-xs font-medium text-slate-500">
+            Czas w Gdańsku <span className="text-slate-400">PL</span>
+          </p>
+          <div className="mt-0.5 flex flex-wrap items-baseline gap-x-2 gap-y-0">
+            <span className="font-mono text-base font-bold text-slate-800 sm:text-lg">{clocks.gdansk.time}</span>
+            <span className="text-[11px] text-slate-500 sm:text-xs">{clocks.gdansk.date}</span>
+          </div>
+        </div>
+        <Clock className="h-4 w-4 shrink-0 text-slate-400 sm:h-5 sm:w-5" />
       </div>
 
       {renderWeatherCard('Seul', '서울', weather?.seoul)}

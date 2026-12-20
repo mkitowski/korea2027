@@ -45,6 +45,15 @@ describe('App', () => {
 
     await user.click(screen.getAllByRole('button', { name: /Budżet/i })[0]);
     expect(screen.getByText('Suma planowana')).toBeInTheDocument();
+
+    await user.click(screen.getAllByRole('button', { name: /Kalkulator/i })[0]);
+    expect(screen.getByText('Kalkulator KRW ↔ PLN')).toBeInTheDocument();
+
+    await user.click(screen.getAllByRole('button', { name: /Mapa/i })[0]);
+    expect(screen.getByText(/Mapa i lokalizacja/i)).toBeInTheDocument();
+
+    await user.click(screen.getAllByRole('button', { name: /Info Korea/i })[0]);
+    expect(screen.getByText(/Rozmówki offline/i)).toBeInTheDocument();
   });
 
   it('shows error banner when fetchAll fails and allows reload', async () => {
@@ -87,5 +96,26 @@ describe('App', () => {
         item: expect.objectContaining({ name: 'Okulary' }),
       })
     );
+  });
+
+  it('shows save error and reloads data when a mutation fails', async () => {
+    const user = userEvent.setup();
+    vi.mocked(sheets.mutateSheet)
+      .mockRejectedValueOnce(new Error('Brak połączenia'))
+      .mockResolvedValueOnce({ ok: true });
+    vi.mocked(sheets.fetchAll).mockResolvedValueOnce(sheets.INITIAL_DATA);
+
+    render(<App />);
+
+    await waitFor(() => {
+      expect(screen.getByText('Postęp pakowania')).toBeInTheDocument();
+    });
+
+    await user.type(screen.getByPlaceholderText('Dodaj rzecz do spakowania...'), 'Plecak');
+    await user.click(screen.getByRole('button', { name: /Dodaj/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText('Błąd zapisu (Brak połączenia)')).toBeInTheDocument();
+    });
   });
 });

@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import BudgetTab from './BudgetTab';
 
 const SAMPLE_BUDGET = [
@@ -25,6 +25,14 @@ const SAMPLE_BUDGET = [
 ];
 
 describe('BudgetTab', () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it('renders summary totals including negative remaining balance', () => {
     render(
       <BudgetTab
@@ -123,5 +131,38 @@ describe('BudgetTab', () => {
     );
 
     expect(screen.getAllByText('Brak pozycji w budżecie').length).toBeGreaterThan(0);
+  });
+
+  it('sums KRW items in PLN', () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        date: 'test',
+        rates: { KRW: 360 },
+      }),
+    });
+
+    render(
+      <BudgetTab
+        items={[
+          {
+            id: 'b3',
+            category: 'Jedzenie',
+            item: 'Street food',
+            estimated: 36000,
+            actual: 10800,
+            currency: 'KRW',
+            note: '',
+          },
+        ]}
+        onCreate={vi.fn()}
+        onUpdate={vi.fn()}
+        onDelete={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText('100 PLN')).toBeInTheDocument();
+    expect(screen.getByText('30 PLN')).toBeInTheDocument();
+    expect(screen.getByText('70 PLN')).toBeInTheDocument();
   });
 });

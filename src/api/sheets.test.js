@@ -1,0 +1,49 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { fetchAll, mutateSheet } from './sheets';
+
+describe('local Sheets adapter', () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  it('creates, updates and deletes records while persisting local data', async () => {
+    const initial = await fetchAll();
+    expect(initial.Packing.length).toBeGreaterThan(0);
+
+    const created = await mutateSheet('Packing', 'create', {
+      item: { id: 'test-packing', name: 'Testowy przedmiot', category: 'Inne', packed: false },
+    });
+    expect(created.ok).toBe(true);
+
+    let saved = await fetchAll();
+    expect(saved.Packing).toContainEqual(
+      expect.objectContaining({ id: 'test-packing', name: 'Testowy przedmiot', packed: false })
+    );
+
+    await mutateSheet('Packing', 'update', {
+      item: { id: 'test-packing', name: 'Zmieniony przedmiot', category: 'Inne', packed: true },
+    });
+    saved = await fetchAll();
+    expect(saved.Packing).toContainEqual(
+      expect.objectContaining({ id: 'test-packing', name: 'Zmieniony przedmiot', packed: true })
+    );
+
+    await mutateSheet('Packing', 'delete', { id: 'test-packing' });
+    saved = await fetchAll();
+    expect(saved.Packing.some((item) => item.id === 'test-packing')).toBe(false);
+  });
+
+  it('normalizes boolean, numeric and identifier values from stored data', async () => {
+    localStorage.setItem('trip_manager_data_v1', JSON.stringify({
+      Packing: [{ id: 12, name: 'Kurtka', category: 'Ubrania', packed: 'TRUE' }],
+      Timeline: [{ id: 3, date: '2027-02-10T12:00:00Z', task: 'Test', status: 'Do zrobienia' }],
+      Budget: [{ id: 4, item: 'Hotel', estimated: '500', actual: '120', currency: undefined }],
+    }));
+
+    const data = await fetchAll();
+
+    expect(data.Packing[0]).toMatchObject({ id: '12', packed: true });
+    expect(data.Timeline[0]).toMatchObject({ id: '3', date: '2027-02-10' });
+    expect(data.Budget[0]).toMatchObject({ id: '4', estimated: 500, actual: 120, currency: 'PLN' });
+  });
+});
