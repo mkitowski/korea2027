@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Plus, Trash2 } from 'lucide-react';
+import { Plus, Trash2, X } from 'lucide-react';
 import {
   DEFAULT_KRW_PER_PLN,
   fetchKrwRate,
@@ -8,6 +8,7 @@ import {
 } from '../utils/currency';
 
 export default function BudgetTab({ items, onCreate, onUpdate, onDelete }) {
+  const [isAddFormOpen, setIsAddFormOpen] = useState(false);
   const [form, setForm] = useState({
     category: 'Transport',
     item: '',
@@ -52,6 +53,7 @@ export default function BudgetTab({ items, onCreate, onUpdate, onDelete }) {
       note: form.note.trim(),
     });
     setForm({ category: 'Transport', item: '', estimated: '', actual: '', currency: 'PLN', note: '' });
+    setIsAddFormOpen(false);
   };
 
   const updateAmount = (row, field, value) => {
@@ -62,6 +64,19 @@ export default function BudgetTab({ items, onCreate, onUpdate, onDelete }) {
 
   return (
     <div className="space-y-4 sm:space-y-5">
+      <div className="flex justify-end">
+        <button
+          type="button"
+          onClick={() => setIsAddFormOpen((open) => !open)}
+          className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#0047A0] text-white shadow-sm hover:bg-[#003880] active:bg-[#002e6b]"
+          title={isAddFormOpen ? 'Zamknij formularz budżetu' : 'Dodaj pozycję budżetu'}
+          aria-label={isAddFormOpen ? 'Zamknij formularz budżetu' : 'Dodaj pozycję budżetu'}
+          aria-expanded={isAddFormOpen}
+        >
+          {isAddFormOpen ? <X className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
+        </button>
+      </div>
+
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3">
         <div className="rounded-xl border border-slate-200 bg-white p-3 shadow-xs sm:p-4">
           <p className="text-xs font-medium text-slate-500">Suma planowana</p>
@@ -85,6 +100,7 @@ export default function BudgetTab({ items, onCreate, onUpdate, onDelete }) {
         </p>
       )}
 
+      {isAddFormOpen && (
       <form onSubmit={handleAdd} className="grid grid-cols-2 gap-2 rounded-xl border border-slate-200 bg-white p-3.5 shadow-xs sm:grid-cols-12 sm:p-4">
         <input
           type="text"
@@ -141,6 +157,7 @@ export default function BudgetTab({ items, onCreate, onUpdate, onDelete }) {
           <span className="sm:hidden">Dodaj pozycję</span>
         </button>
       </form>
+      )}
 
       {/* Widok mobilny (karty zamiast szerokiej tabeli) */}
       <div className="space-y-3 md:hidden">

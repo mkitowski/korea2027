@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeftRight, Backpack, BookOpen, CalendarClock, MapPin, Navigation, RefreshCw, Wallet } from 'lucide-react';
-import { fetchAll, INITIAL_DATA, isRemoteEnabled, mutateSheet } from './api/sheets';
+import { ArrowLeftRight, Backpack, BookOpen, CalendarClock, Navigation, RefreshCw, Wallet } from 'lucide-react';
+import { fetchAll, INITIAL_DATA, mutateSheet } from './api/sheets';
 import PackingTab from './components/PackingTab';
 import TimelineTab from './components/TimelineTab';
 import BudgetTab from './components/BudgetTab';
@@ -98,9 +98,6 @@ export default function App() {
               <h1 className="truncate text-base font-bold tracking-tight text-slate-900 sm:text-lg">Korea 2027</h1>
               <span className="hidden text-xs font-medium text-[#0047A0] sm:inline">한국 여행</span>
             </div>
-            <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium ${isRemoteEnabled() ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}`}>
-              {isRemoteEnabled() ? 'Google Sheets' : 'Tryb lokalny'}
-            </span>
           </div>
 
           <nav className="hidden gap-1 sm:flex">
@@ -132,35 +129,11 @@ export default function App() {
             <span className="hidden sm:inline">Odśwież</span>
           </button>
         </div>
+        <KoreaLiveBar mode="header" />
       </header>
 
       <main className="mx-auto max-w-5xl px-3 py-4 sm:px-4 sm:py-6">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-white/90 px-3.5 py-2.5 shadow-xs sm:mb-5 sm:gap-3 sm:px-4 sm:py-3">
-          <div className="flex items-start gap-2.5 sm:items-center">
-            <span className="mt-0.5 text-lg sm:mt-0" aria-hidden="true">🇰🇷</span>
-            <div>
-              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                <span className="text-sm font-semibold text-slate-900">Korea Południowa · 대한민국</span>
-                <span className="rounded-full bg-[#CD2E3A]/10 px-2 py-0.5 text-[11px] font-medium text-[#CD2E3A] sm:text-xs">
-                  15–26 lutego 2027
-                </span>
-              </div>
-              <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-slate-500 sm:mt-0.5 sm:gap-x-2">
-                <span className="inline-flex items-center gap-1">
-                  <MapPin className="h-3 w-3 shrink-0 text-[#0047A0]" />
-                  인천·송도 Incheon / Songdo
-                </span>
-                <span>→</span>
-                <span>제주·서귀포 Jeju / Seogwipo</span>
-                <span>→</span>
-                <span>서울 Seul</span>
-              </div>
-            </div>
-          </div>
-          <span className="hidden text-xs font-medium text-slate-400 sm:inline">즐거운 여행 되세요!</span>
-        </div>
-
-        <KoreaLiveBar />
+        <KoreaLiveBar mode="desktop" />
 
         {error && (
           <div className="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-4 py-2.5 text-sm text-rose-700">
@@ -195,6 +168,10 @@ export default function App() {
         {tab === 'Calculator' && <CalculatorTab />}
         {tab === 'Map' && <MapTab />}
         {tab === 'Info' && <InfoTab />}
+
+        <footer className="mt-8 text-center text-[11px] font-medium tracking-wide text-slate-400">
+          Kitek 2026
+        </footer>
       </main>
 
       <nav className="fixed bottom-0 left-0 right-0 z-20 flex border-t border-slate-200/90 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md sm:hidden">

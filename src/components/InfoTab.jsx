@@ -157,6 +157,31 @@ export default function InfoTab() {
 
   return (
     <div className="space-y-5">
+      <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+        <div className="flex items-start gap-3">
+          <span className="text-2xl" aria-hidden="true">🇰🇷</span>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-base font-bold text-slate-900">Podsumowanie wyjazdu</h2>
+              <span className="rounded-full bg-[#CD2E3A]/10 px-2 py-0.5 text-[11px] font-medium text-[#CD2E3A]">
+                15–26 lutego 2027
+              </span>
+            </div>
+            <p className="mt-1 text-sm font-semibold text-slate-700">Korea Południowa · 대한민국</p>
+            <div className="mt-2 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-slate-500">
+              <span className="inline-flex items-center gap-1">
+                <MapPin className="h-3 w-3 shrink-0 text-[#0047A0]" />
+                인천·송도 Incheon / Songdo
+              </span>
+              <span>→</span>
+              <span>제주·서귀포 Jeju / Seogwipo</span>
+              <span>→</span>
+              <span>서울 Seul</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* Rozmówki offline */}
       <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">

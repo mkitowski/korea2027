@@ -5,7 +5,7 @@ import App from './App';
 import * as sheets from './api/sheets';
 
 vi.mock('./components/KoreaLiveBar', () => ({
-  default: () => <div data-testid="korea-live-bar">KoreaLiveBar</div>,
+  default: ({ mode }) => mode === 'desktop' ? null : <div data-testid="korea-live-bar">KoreaLiveBar</div>,
 }));
 
 vi.mock('./api/sheets', async (importOriginal) => {
@@ -32,8 +32,8 @@ describe('App', () => {
     render(<App />);
 
     expect(screen.getByRole('heading', { name: 'Korea 2027' })).toBeInTheDocument();
-    expect(screen.getByText('Tryb lokalny')).toBeInTheDocument();
-    expect(screen.getByText('15–26 lutego 2027')).toBeInTheDocument();
+    expect(screen.queryByText('Tryb lokalny')).not.toBeInTheDocument();
+    expect(screen.getByText('Kitek 2026')).toBeInTheDocument();
     expect(screen.getByTestId('korea-live-bar')).toBeInTheDocument();
 
     await waitFor(() => {

@@ -43,6 +43,7 @@ describe('PackingTab', () => {
       />
     );
 
+    await user.click(screen.getByRole('button', { name: 'Dodaj rzecz' }));
     const input = screen.getByPlaceholderText('Dodaj rzecz do spakowania...');
     const select = screen.getByRole('combobox');
 
@@ -58,7 +59,7 @@ describe('PackingTab', () => {
         packed: false,
       })
     );
-    expect(input).toHaveValue('');
+    expect(screen.queryByPlaceholderText('Dodaj rzecz do spakowania...')).not.toBeInTheDocument();
   });
 
   it('does not add empty or whitespace-only item', async () => {
@@ -74,6 +75,7 @@ describe('PackingTab', () => {
       />
     );
 
+    await user.click(screen.getByRole('button', { name: 'Dodaj rzecz' }));
     await user.type(screen.getByPlaceholderText('Dodaj rzecz do spakowania...'), '   ');
     await user.click(screen.getByRole('button', { name: /Dodaj/i }));
 

@@ -24,12 +24,12 @@ describe('KoreaLiveBar', () => {
     expect(screen.getByText('Jeju')).toBeInTheDocument();
 
     await waitFor(() => {
-      expect(screen.getByText('-2°C')).toBeInTheDocument();
+      expect(screen.getAllByText('-2°C').length).toBeGreaterThan(0);
     });
     expect(screen.getByText('Bezchmurnie')).toBeInTheDocument();
     expect(screen.getByText('11 km/h')).toBeInTheDocument();
 
-    expect(screen.getByText('7°C')).toBeInTheDocument();
+    expect(screen.getAllByText('7°C').length).toBeGreaterThan(0);
     expect(screen.getByText('Deszcz')).toBeInTheDocument();
     expect(screen.getByText('24 km/h')).toBeInTheDocument();
   });

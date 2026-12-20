@@ -15,10 +15,24 @@ describe('MapTab', () => {
   it('renders default places, embedded map preview, and Naver/Kakao links', () => {
     render(<MapTab />);
 
-    expect(screen.getByText(/Mapa i lokalizacja/i)).toBeInTheDocument();
     expect(screen.getByTitle(/Mapa: Lotnisko Incheon/i)).toBeInTheDocument();
     expect(screen.getAllByText('Naver Map').length).toBeGreaterThan(0);
     expect(screen.getAllByText('KakaoMap').length).toBeGreaterThan(0);
+    expect(screen.getByRole('combobox', { name: 'Zapisana lokalizacja' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Moja lokalizacja' })).toBeInTheDocument();
+    expect(screen.queryByText(/Pobierz swoją pozycję GPS/)).not.toBeInTheDocument();
+  });
+
+  it('selects a saved location from the mobile dropdown', async () => {
+    const user = userEvent.setup();
+    render(<MapTab />);
+
+    await user.selectOptions(
+      screen.getByRole('combobox', { name: 'Zapisana lokalizacja' }),
+      'm5'
+    );
+
+    expect(screen.getByTitle('Mapa: Dworzec Seul (AREX / KTX)')).toBeInTheDocument();
   });
 
   it('adds a new hotel pin and deletes it', async () => {
@@ -31,7 +45,6 @@ describe('MapTab', () => {
     await user.type(screen.getByPlaceholderText('Lng (np. 126.97)'), '126.9810');
     await user.click(screen.getByTitle('Dodaj punkt'));
 
-    expect(screen.getByRole('heading', { name: /Mapa i lokalizacja/i })).toBeInTheDocument();
     expect(screen.getByTitle('Mapa: Hotel Lotte')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Usuń Hotel Lotte' }));
@@ -57,9 +70,9 @@ describe('MapTab', () => {
 
     render(<MapTab />);
 
-    await user.click(screen.getByRole('button', { name: /Moja lokalizacja/i }));
+    await user.click(screen.getByRole('button', { name: 'Moja lokalizacja' }));
 
-    expect(screen.getByText(/GPS aktywny: 37.4602, 126.4407/i)).toBeInTheDocument();
+    expect(screen.getByTitle('Mapa: Moja lokalizacja')).toBeInTheDocument();
     expect(screen.getByText('0 m')).toBeInTheDocument();
   });
 });

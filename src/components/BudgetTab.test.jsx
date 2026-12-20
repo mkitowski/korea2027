@@ -64,6 +64,7 @@ describe('BudgetTab', () => {
       />
     );
 
+    await user.click(screen.getByRole('button', { name: 'Dodaj pozycję budżetu' }));
     await user.type(screen.getByPlaceholderText('Element (np. Loty)'), 'Karta T-money');
     await user.type(screen.getByPlaceholderText('Plan'), '200');
     await user.type(screen.getByPlaceholderText('Wydane'), '150');

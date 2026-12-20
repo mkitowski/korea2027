@@ -10,6 +10,8 @@ describe('InfoTab', () => {
   it('renders offline phrases, places, emergency numbers and practical tips', () => {
     render(<InfoTab />);
 
+    expect(screen.getByText('Podsumowanie wyjazdu')).toBeInTheDocument();
+    expect(screen.getByText('15–26 lutego 2027')).toBeInTheDocument();
     expect(screen.getByText(/Rozmówki offline/i)).toBeInTheDocument();
     expect(screen.getByText('안녕하세요')).toBeInTheDocument();
     expect(screen.getByText('인천국제공항')).toBeInTheDocument();

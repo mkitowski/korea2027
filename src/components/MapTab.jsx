@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Compass, ExternalLink, Hotel, LocateFixed, MapPin, Navigation, Plus, Trash2 } from 'lucide-react';
+import { ExternalLink, Hotel, LocateFixed, MapPin, Navigation, Plus, Trash2 } from 'lucide-react';
 
 const PLACES_STORAGE_KEY = 'korea_map_places_v1';
 
@@ -150,6 +150,7 @@ export default function MapTab() {
           lng: pos.coords.longitude,
           accuracy: Math.round(pos.coords.accuracy),
         });
+        setSelectedId('__gps__');
         setGeoStatus('ready');
       },
       (err) => {
@@ -210,48 +211,41 @@ export default function MapTab() {
 
   return (
     <div className="space-y-4 sm:space-y-5">
-      {/* Pasek lokalizacji GPS */}
-      <section className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-xs sm:p-4">
-        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-          <div className="flex items-start gap-2.5">
-            <Compass className="mt-0.5 h-5 w-5 shrink-0 text-[#0047A0]" />
-            <div className="min-w-0">
-              <h2 className="text-base font-bold text-slate-900">Mapa i lokalizacja · 지도</h2>
-              <p className="text-xs text-slate-500">
-                {userPos
-                  ? `GPS aktywny: ${userPos.lat.toFixed(4)}, ${userPos.lng.toFixed(4)} (±${userPos.accuracy} m)`
-                  : 'Pobierz swoją pozycję GPS, aby zobaczyć dystans i otwierać trasy w Naver Map / KakaoMap.'}
-              </p>
-              {geoError && <p className="mt-1 text-xs text-rose-600">{geoError}</p>}
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
-            {userPos && (
-              <button
-                type="button"
-                onClick={() => selectPlace('__gps__', true)}
-                className={`min-h-[44px] rounded-lg border px-3 py-2 text-xs font-medium transition sm:min-h-0 ${
-                  selectedId === '__gps__'
-                    ? 'border-[#0047A0] bg-[#0047A0]/10 text-[#0047A0]'
-                    : 'border-slate-200 text-slate-700 hover:bg-slate-50'
-                }`}
-              >
-                Pokaż mnie na mapie
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={requestLocation}
-              disabled={geoStatus === 'loading'}
-              className={`inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg bg-[#0047A0] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#003880] disabled:opacity-50 sm:min-h-0 ${userPos ? '' : 'col-span-2'}`}
+      <div>
+        <div className="flex items-center gap-2">
+          {places.length > 0 && (
+            <select
+              id="map-place"
+              aria-label="Zapisana lokalizacja"
+              value={selectedId || ''}
+              onChange={(e) => selectPlace(e.target.value, false)}
+              className="min-h-[44px] min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-800"
             >
-              <LocateFixed className={`h-4 w-4 ${geoStatus === 'loading' ? 'animate-spin' : ''}`} />
-              <span>{geoStatus === 'loading' ? 'Szukam GPS...' : userPos ? 'Odśwież GPS' : 'Moja lokalizacja'}</span>
-            </button>
-          </div>
+              {places.map((place) => (
+                <option key={place.id} value={place.id}>
+                  {place.name}
+                </option>
+              ))}
+              {userPos && <option value="__gps__">Moja lokalizacja</option>}
+            </select>
+          )}
+          <button
+            type="button"
+            onClick={requestLocation}
+            disabled={geoStatus === 'loading'}
+            aria-label="Moja lokalizacja"
+            title={userPos ? 'Odśwież moją lokalizację' : 'Pokaż moją lokalizację'}
+            className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border transition disabled:opacity-50 ${
+              selectedId === '__gps__'
+                ? 'border-[#0047A0] bg-[#0047A0]/10 text-[#0047A0]'
+                : 'border-slate-300 text-slate-600 hover:bg-slate-50'
+            }`}
+          >
+            <LocateFixed className={`h-5 w-5 ${geoStatus === 'loading' ? 'animate-spin' : ''}`} />
+          </button>
         </div>
-      </section>
+        {geoError && <p className="mt-1.5 text-xs text-rose-600">{geoError}</p>}
+      </div>
 
       {/* Podgląd mapy */}
       {mapTarget && mapTarget.lat !== null && mapTarget.lng !== null && (
@@ -287,24 +281,6 @@ export default function MapTab() {
               </div>
             )}
           </div>
-          {places.length > 0 && (
-            <div className="flex gap-2 overflow-x-auto border-b border-slate-100 px-3 py-2 sm:hidden" aria-label="Wybierz miejsce na mapie">
-              {places.map((place) => (
-                <button
-                  key={place.id}
-                  type="button"
-                  onClick={() => selectPlace(place.id, false)}
-                  className={`min-h-[44px] shrink-0 rounded-full border px-3 py-2 text-xs font-medium ${
-                    selectedId === place.id
-                      ? 'border-[#0047A0] bg-[#0047A0] text-white'
-                      : 'border-slate-200 bg-white text-slate-700'
-                  }`}
-                >
-                  {place.name}
-                </button>
-              ))}
-            </div>
-          )}
           <iframe
             title={`Mapa: ${mapTarget.name}`}
             src={buildOsmEmbedUrl(mapTarget.lat, mapTarget.lng)}

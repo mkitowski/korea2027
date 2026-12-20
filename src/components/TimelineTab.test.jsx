@@ -63,6 +63,7 @@ describe('TimelineTab', () => {
       />
     );
 
+    await user.click(screen.getByRole('button', { name: 'Dodaj zadanie' }));
     await user.type(screen.getByPlaceholderText('Zadanie przed wyjazdem...'), 'Rezerwacja hotelu');
     await user.click(screen.getByTitle('Dodaj'));
 
@@ -90,7 +91,7 @@ describe('TimelineTab', () => {
     );
 
     const selects = screen.getAllByRole('combobox');
-    const itemStatusSelect = selects[1];
+    const itemStatusSelect = selects[0];
     await user.selectOptions(itemStatusSelect, 'W toku');
 
     expect(onUpdate).toHaveBeenCalledWith({

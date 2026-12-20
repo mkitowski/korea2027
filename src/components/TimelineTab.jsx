@@ -47,6 +47,7 @@ function formatDisplayDate(iso) {
 
 export default function TimelineTab({ items, onCreate, onUpdate, onDelete }) {
   const [form, setForm] = useState({ date: '', task: '', category: 'Logistyka', status: 'Do zrobienia' });
+  const [isAddFormOpen, setIsAddFormOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [draft, setDraft] = useState({});
 
@@ -79,6 +80,7 @@ export default function TimelineTab({ items, onCreate, onUpdate, onDelete }) {
       status: form.status,
     });
     setForm({ date: '', task: '', category: 'Logistyka', status: 'Do zrobienia' });
+    setIsAddFormOpen(false);
   };
 
   const startEdit = (item) => {
@@ -94,6 +96,20 @@ export default function TimelineTab({ items, onCreate, onUpdate, onDelete }) {
 
   return (
     <div className="space-y-4 sm:space-y-5">
+      <div className="flex justify-end">
+        <button
+          type="button"
+          onClick={() => setIsAddFormOpen((open) => !open)}
+          className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#0047A0] text-white shadow-sm hover:bg-[#003880] active:bg-[#002e6b]"
+          title={isAddFormOpen ? 'Zamknij formularz zadania' : 'Dodaj zadanie'}
+          aria-label={isAddFormOpen ? 'Zamknij formularz zadania' : 'Dodaj zadanie'}
+          aria-expanded={isAddFormOpen}
+        >
+          {isAddFormOpen ? <X className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
+        </button>
+      </div>
+
+      {isAddFormOpen && (
       <form onSubmit={handleAdd} className="grid grid-cols-2 gap-2 rounded-xl border border-slate-200 bg-white p-3.5 shadow-xs sm:grid-cols-12 sm:p-4">
         <input
           type="text"
@@ -133,6 +149,7 @@ export default function TimelineTab({ items, onCreate, onUpdate, onDelete }) {
           <span className="sm:hidden">Dodaj zadanie</span>
         </button>
       </form>
+      )}
 
       <div className="relative pl-6 sm:pl-8">
         <div

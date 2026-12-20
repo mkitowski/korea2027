@@ -6,6 +6,7 @@ const CATEGORIES = ['Dokumenty', 'Elektronika', 'Ubrania', 'Inne'];
 export default function PackingTab({ items, onCreate, onUpdate, onDelete }) {
   const [name, setName] = useState('');
   const [category, setCategory] = useState('Dokumenty');
+  const [isAddFormOpen, setIsAddFormOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [editDraft, setEditDraft] = useState({ name: '', category: 'Dokumenty' });
 
@@ -18,6 +19,7 @@ export default function PackingTab({ items, onCreate, onUpdate, onDelete }) {
     if (!name.trim()) return;
     onCreate({ id: crypto.randomUUID(), name: name.trim(), category, packed: false });
     setName('');
+    setIsAddFormOpen(false);
   };
 
   const startEdit = (item) => {
@@ -43,9 +45,21 @@ export default function PackingTab({ items, onCreate, onUpdate, onDelete }) {
       <div className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-xs sm:p-4">
         <div className="mb-2 flex flex-wrap items-center justify-between gap-1 text-sm font-medium">
           <span className="text-slate-700">Postęp pakowania</span>
-          <span className="text-[#0047A0]">
-            Spakowano {packedCount} z {totalCount} ({pct}%)
-          </span>
+          <div className="flex items-center gap-2">
+            <span className="text-[#0047A0]">
+              Spakowano {packedCount} z {totalCount} ({pct}%)
+            </span>
+            <button
+              type="button"
+              onClick={() => setIsAddFormOpen((open) => !open)}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#0047A0] text-white shadow-sm hover:bg-[#003880] active:bg-[#002e6b]"
+              title={isAddFormOpen ? 'Zamknij formularz rzeczy' : 'Dodaj rzecz'}
+              aria-label={isAddFormOpen ? 'Zamknij formularz rzeczy' : 'Dodaj rzecz'}
+              aria-expanded={isAddFormOpen}
+            >
+              {isAddFormOpen ? <X className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
+            </button>
+          </div>
         </div>
         <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
           <div
@@ -55,6 +69,7 @@ export default function PackingTab({ items, onCreate, onUpdate, onDelete }) {
         </div>
       </div>
 
+      {isAddFormOpen && (
       <form onSubmit={handleAdd} className="grid grid-cols-2 gap-2 sm:flex sm:flex-row">
         <input
           type="text"
@@ -79,6 +94,7 @@ export default function PackingTab({ items, onCreate, onUpdate, onDelete }) {
           <Plus className="h-4 w-4" /> Dodaj
         </button>
       </form>
+      )}
 
       <div className="grid gap-3.5 sm:gap-4 md:grid-cols-2">
         {grouped.map(({ cat, list }) => (

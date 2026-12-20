@@ -60,7 +60,7 @@ function getClocksState() {
   };
 }
 
-export default function KoreaLiveBar() {
+export default function KoreaLiveBar({ mode = 'all' }) {
   const [clocks, setClocks] = useState(getClocksState);
   const [weather, setWeather] = useState(null);
   const [weatherError, setWeatherError] = useState(false);
@@ -150,35 +150,82 @@ export default function KoreaLiveBar() {
   };
 
   return (
-    <div className="mb-4 grid grid-cols-2 gap-2.5 sm:mb-5 lg:grid-cols-4 sm:gap-3">
-      <div className="flex items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-white/90 px-3 py-2 shadow-xs sm:px-3.5 sm:py-2.5">
-        <div className="min-w-0">
-          <p className="truncate text-xs font-medium text-slate-500">
-            Czas w Korei <span className="text-slate-400">KST ({clocks.offsetLabel})</span>
-          </p>
-          <div className="mt-0.5 flex flex-wrap items-baseline gap-x-2 gap-y-0">
-            <span className="font-mono text-base font-bold text-[#0047A0] sm:text-lg">{clocks.korea.time}</span>
-            <span className="text-[11px] text-slate-500 sm:text-xs">{clocks.korea.date}</span>
+    <>
+      {mode !== 'desktop' && (
+        <div className="grid grid-cols-4 border-t border-slate-100 px-2 py-1.5 sm:hidden">
+        <div className="flex min-w-0 items-center justify-center gap-1 border-r border-slate-100 px-1">
+          <Clock className="h-3.5 w-3.5 shrink-0 text-[#CD2E3A]" />
+          <div className="min-w-0 text-center">
+            <p className="text-[9px] font-medium text-slate-400">Korea</p>
+            <p className="font-mono text-xs font-bold text-[#0047A0]">{clocks.korea.time.slice(0, 5)}</p>
           </div>
         </div>
-        <Clock className="h-4 w-4 shrink-0 text-[#CD2E3A] sm:h-5 sm:w-5" />
-      </div>
-
-      <div className="flex items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-white/90 px-3 py-2 shadow-xs sm:px-3.5 sm:py-2.5">
-        <div className="min-w-0">
-          <p className="truncate text-xs font-medium text-slate-500">
-            Czas w Gdańsku <span className="text-slate-400">PL</span>
-          </p>
-          <div className="mt-0.5 flex flex-wrap items-baseline gap-x-2 gap-y-0">
-            <span className="font-mono text-base font-bold text-slate-800 sm:text-lg">{clocks.gdansk.time}</span>
-            <span className="text-[11px] text-slate-500 sm:text-xs">{clocks.gdansk.date}</span>
+        <div className="flex min-w-0 items-center justify-center gap-1 border-r border-slate-100 px-1">
+          <Clock className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+          <div className="min-w-0 text-center">
+            <p className="text-[9px] font-medium text-slate-400">Gdańsk</p>
+            <p className="font-mono text-xs font-bold text-slate-800">{clocks.gdansk.time.slice(0, 5)}</p>
           </div>
         </div>
-        <Clock className="h-4 w-4 shrink-0 text-slate-400 sm:h-5 sm:w-5" />
-      </div>
+        {['seoul', 'jeju'].map((cityKey) => {
+          const current = weather?.[cityKey];
+          const cityName = cityKey === 'seoul' ? 'SEL' : '제주';
+          if (!current) {
+            return (
+              <div key={cityKey} className="flex min-w-0 items-center justify-center px-1 text-center">
+                <div>
+                  <p className="text-[9px] font-medium text-slate-400">{cityName}</p>
+                  <p className="text-[11px] text-slate-400">--°C</p>
+                </div>
+              </div>
+            );
+          }
+          const { Icon } = describeWeather(current.weather_code);
+          return (
+            <div key={cityKey} className="flex min-w-0 items-center justify-center gap-1 px-1 text-center">
+              <Icon className="h-3.5 w-3.5 shrink-0 text-[#0047A0]" />
+              <div className="min-w-0">
+                <p className="text-[9px] font-medium text-slate-400">{cityName}</p>
+                <p className="text-xs font-bold text-slate-900">{Math.round(current.temperature_2m)}°C</p>
+              </div>
+            </div>
+          );
+        })}
+        </div>
+      )}
 
-      {renderWeatherCard('Seul', '서울', weather?.seoul)}
-      {renderWeatherCard('Jeju', '제주', weather?.jeju)}
-    </div>
+      {mode !== 'header' && (
+        <div className="mb-4 hidden grid-cols-2 gap-2.5 sm:mb-5 sm:grid lg:grid-cols-4 sm:gap-3">
+        <div className="flex items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-white/90 px-3 py-2 shadow-xs sm:px-3.5 sm:py-2.5">
+          <div className="min-w-0">
+            <p className="truncate text-xs font-medium text-slate-500">
+              Czas w Korei <span className="text-slate-400">KST ({clocks.offsetLabel})</span>
+            </p>
+            <div className="mt-0.5 flex flex-wrap items-baseline gap-x-2 gap-y-0">
+              <span className="font-mono text-base font-bold text-[#0047A0] sm:text-lg">{clocks.korea.time}</span>
+              <span className="text-[11px] text-slate-500 sm:text-xs">{clocks.korea.date}</span>
+            </div>
+          </div>
+          <Clock className="h-4 w-4 shrink-0 text-[#CD2E3A] sm:h-5 sm:w-5" />
+        </div>
+
+        <div className="flex items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-white/90 px-3 py-2 shadow-xs sm:px-3.5 sm:py-2.5">
+          <div className="min-w-0">
+            <p className="truncate text-xs font-medium text-slate-500">
+              Czas w Gdańsku <span className="text-slate-400">PL</span>
+            </p>
+            <div className="mt-0.5 flex flex-wrap items-baseline gap-x-2 gap-y-0">
+              <span className="font-mono text-base font-bold text-slate-800 sm:text-lg">{clocks.gdansk.time}</span>
+              <span className="text-[11px] text-slate-500 sm:text-xs">{clocks.gdansk.date}</span>
+            </div>
+          </div>
+          <Clock className="h-4 w-4 shrink-0 text-slate-400 sm:h-5 sm:w-5" />
+        </div>
+
+        {renderWeatherCard('Seul', '서울', weather?.seoul)}
+        {renderWeatherCard('Jeju', '제주', weather?.jeju)}
+        </div>
+      )}
+    </>
   );
 }
