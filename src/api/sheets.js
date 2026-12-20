@@ -41,6 +41,13 @@ export const INITIAL_DATA = {
     { id: 'b7', category: 'Łączność', item: 'Karta eSIM (pakiet danych na 12 dni)', estimated: 80, actual: 0, currency: 'PLN', note: 'Estymacja' },
     { id: 'b8', category: 'Atrakcje', item: 'Bilety wstępu i rezerwa', estimated: 500, actual: 0, currency: 'PLN', note: 'Nieprzewidziane wydatki' },
   ],
+  Locations: [
+    { id: 'm1', name: 'Lotnisko Incheon (T1/T2)', ko: '인천국제공항', category: 'Transport', lat: 37.4602, lng: 126.4407, note: 'Przylot z Gdańska / start AREX' },
+    { id: 'm2', name: 'Hotel Incheon / Songdo (do uzupełnienia)', ko: '송도 센트럴파크', category: 'Hotel', lat: 37.3925, lng: 126.6398, note: 'Okolice Songdo Central Park' },
+    { id: 'm3', name: 'Lotnisko Jeju', ko: '제주국제공항', category: 'Transport', lat: 33.5104, lng: 126.4914, note: 'Lot lokalny na Jeju' },
+    { id: 'm4', name: 'Hotel Jeju / Seogwipo (do uzupełnienia)', ko: '서귀포시', category: 'Hotel', lat: 33.2541, lng: 126.5601, note: 'Południe wyspy Jeju' },
+    { id: 'm5', name: 'Dworzec Seul (AREX / KTX)', ko: '서울역', category: 'Transport', lat: 37.5547, lng: 126.9707, note: 'Główny węzeł kolejowy w Seulu' },
+  ],
 };
 
 export const isRemoteEnabled = () => Boolean(API_URL);
@@ -78,6 +85,12 @@ function normalize(data) {
       estimated: Number(r.estimated) || 0,
       actual: Number(r.actual) || 0,
       currency: r.currency || 'PLN',
+    })),
+    Locations: (data.Locations || INITIAL_DATA.Locations).map((r) => ({
+      ...r,
+      id: String(r.id),
+      lat: r.lat === '' || r.lat === null || r.lat === undefined ? null : Number(r.lat),
+      lng: r.lng === '' || r.lng === null || r.lng === undefined ? null : Number(r.lng),
     })),
   };
 }

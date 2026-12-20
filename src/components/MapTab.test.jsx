@@ -1,7 +1,26 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { INITIAL_DATA } from '../api/sheets';
 import MapTab from './MapTab';
+
+function MapTabHarness({ onCreate = vi.fn(async () => true), onDelete = vi.fn() }) {
+  const [items, setItems] = useState(INITIAL_DATA.Locations);
+
+  const create = async (item) => {
+    const saved = await onCreate(item);
+    if (saved) setItems((current) => [...current, item]);
+    return saved;
+  };
+
+  const remove = (id) => {
+    onDelete(id);
+    setItems((current) => current.filter((item) => item.id !== id));
+  };
+
+  return <MapTab items={items} onCreate={create} onDelete={remove} />;
+}
 
 describe('MapTab', () => {
   beforeEach(() => {
@@ -13,7 +32,7 @@ describe('MapTab', () => {
   });
 
   it('renders default places, embedded map preview, and Naver/Kakao links', () => {
-    render(<MapTab />);
+    render(<MapTabHarness />);
 
     expect(screen.getByTitle(/Mapa: Lotnisko Incheon/i)).toBeInTheDocument();
     expect(screen.getAllByText('Naver Map').length).toBeGreaterThan(0);
@@ -25,7 +44,7 @@ describe('MapTab', () => {
 
   it('selects a saved location from the mobile dropdown', async () => {
     const user = userEvent.setup();
-    render(<MapTab />);
+    render(<MapTabHarness />);
 
     await user.selectOptions(
       screen.getByRole('combobox', { name: 'Zapisana lokalizacja' }),
@@ -37,7 +56,7 @@ describe('MapTab', () => {
 
   it('adds a new hotel pin and deletes it', async () => {
     const user = userEvent.setup();
-    render(<MapTab />);
+    render(<MapTabHarness />);
 
     await user.type(screen.getByPlaceholderText('Nazwa hotelu lub miejsca...'), 'Hotel Lotte');
     await user.type(screen.getByPlaceholderText('Nazwa po koreańsku (opcjonalnie)'), '롯데호텔');
@@ -68,11 +87,31 @@ describe('MapTab', () => {
       value: { getCurrentPosition },
     });
 
-    render(<MapTab />);
+    render(<MapTabHarness />);
 
     await user.click(screen.getByRole('button', { name: 'Moja lokalizacja' }));
 
     expect(screen.getByTitle('Mapa: Moja lokalizacja')).toBeInTheDocument();
     expect(screen.getByText('0 m')).toBeInTheDocument();
+  });
+
+  it('migrates previously saved custom locations to the sheet-backed data', async () => {
+    const onCreate = vi.fn(async () => true);
+    const legacyLocation = {
+      id: 'legacy-custom',
+      name: 'Kawiarnia',
+      ko: '',
+      category: 'Jedzenie',
+      lat: 37.5,
+      lng: 126.9,
+      note: '',
+    };
+    localStorage.setItem('korea_map_places_v1', JSON.stringify([...INITIAL_DATA.Locations, legacyLocation]));
+
+    render(<MapTabHarness onCreate={onCreate} />);
+
+    await screen.findAllByText('Kawiarnia');
+    expect(onCreate).toHaveBeenCalledWith(legacyLocation);
+    expect(localStorage.getItem('korea_map_places_v1')).toBeNull();
   });
 });

@@ -46,4 +46,23 @@ describe('local Sheets adapter', () => {
     expect(data.Timeline[0]).toMatchObject({ id: '3', date: '2027-02-10' });
     expect(data.Budget[0]).toMatchObject({ id: '4', estimated: 500, actual: 120, currency: 'PLN' });
   });
+
+  it('persists locations and normalizes their spreadsheet values', async () => {
+    await mutateSheet('Locations', 'create', {
+      item: {
+        id: 'place-1',
+        name: 'Kawiarnia',
+        category: 'Jedzenie',
+        lat: '37.5',
+        lng: '126.9',
+        note: '',
+      },
+    });
+
+    const data = await fetchAll();
+
+    expect(data.Locations).toContainEqual(
+      expect.objectContaining({ id: 'place-1', name: 'Kawiarnia', lat: 37.5, lng: 126.9 })
+    );
+  });
 });

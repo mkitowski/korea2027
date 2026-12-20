@@ -55,9 +55,11 @@ export default function App() {
     setData((prev) => ({ ...prev, [sheet]: [...prev[sheet], item] }));
     try {
       await mutateSheet(sheet, 'create', { item });
+      return true;
     } catch (err) {
       setError(`Błąd zapisu (${err.message})`);
       load(false);
+      return false;
     }
   };
 
@@ -166,7 +168,14 @@ export default function App() {
           />
         )}
         {tab === 'Calculator' && <CalculatorTab />}
-        {tab === 'Map' && <MapTab />}
+        {tab === 'Map' && (
+          <MapTab
+            items={data.Locations}
+            onCreate={(item) => handleCreate('Locations', item)}
+            onDelete={(id) => handleDelete('Locations', id)}
+            dataLoaded={!loading}
+          />
+        )}
         {tab === 'Info' && <InfoTab />}
 
         <footer className="mt-8 text-center text-[11px] font-medium tracking-wide text-slate-400">

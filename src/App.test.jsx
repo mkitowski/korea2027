@@ -41,6 +41,7 @@ describe('App', () => {
     });
 
     await user.click(screen.getAllByRole('button', { name: /Timeline/i })[0]);
+    await user.click(screen.getByRole('button', { name: 'Dodaj zadanie' }));
     expect(screen.getByPlaceholderText('Zadanie przed wyjazdem...')).toBeInTheDocument();
 
     await user.click(screen.getAllByRole('button', { name: /Budżet/i })[0]);
@@ -50,7 +51,7 @@ describe('App', () => {
     expect(screen.getByText('Kalkulator KRW ↔ PLN')).toBeInTheDocument();
 
     await user.click(screen.getAllByRole('button', { name: /Mapa/i })[0]);
-    expect(screen.getByText(/Mapa i lokalizacja/i)).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Zapisana lokalizacja' })).toBeInTheDocument();
 
     await user.click(screen.getAllByRole('button', { name: /Info Korea/i })[0]);
     expect(screen.getByText(/Rozmówki offline/i)).toBeInTheDocument();
@@ -85,6 +86,7 @@ describe('App', () => {
       expect(screen.getByText('Postęp pakowania')).toBeInTheDocument();
     });
 
+    await user.click(screen.getByRole('button', { name: 'Dodaj rzecz' }));
     await user.type(screen.getByPlaceholderText('Dodaj rzecz do spakowania...'), 'Okulary');
     await user.click(screen.getByRole('button', { name: /Dodaj/i }));
 
@@ -94,6 +96,25 @@ describe('App', () => {
       'create',
       expect.objectContaining({
         item: expect.objectContaining({ name: 'Okulary' }),
+      })
+    );
+  });
+
+  it('creates a map location in the Locations sheet', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.click(screen.getAllByRole('button', { name: /Mapa/i })[0]);
+    await user.type(screen.getByPlaceholderText('Nazwa hotelu lub miejsca...'), 'Hotel testowy');
+    await user.type(screen.getByPlaceholderText('Lat (np. 37.56)'), '37.5');
+    await user.type(screen.getByPlaceholderText('Lng (np. 126.97)'), '126.9');
+    await user.click(screen.getByRole('button', { name: 'Dodaj punkt' }));
+
+    expect(sheets.mutateSheet).toHaveBeenCalledWith(
+      'Locations',
+      'create',
+      expect.objectContaining({
+        item: expect.objectContaining({ name: 'Hotel testowy', lat: 37.5, lng: 126.9 }),
       })
     );
   });
@@ -111,6 +132,7 @@ describe('App', () => {
       expect(screen.getByText('Postęp pakowania')).toBeInTheDocument();
     });
 
+    await user.click(screen.getByRole('button', { name: 'Dodaj rzecz' }));
     await user.type(screen.getByPlaceholderText('Dodaj rzecz do spakowania...'), 'Plecak');
     await user.click(screen.getByRole('button', { name: /Dodaj/i }));
 

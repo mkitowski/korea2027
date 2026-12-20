@@ -2,12 +2,33 @@ const SHEETS = {
   Packing: ['id', 'name', 'category', 'packed'],
   Timeline: ['id', 'date', 'task', 'category', 'status'],
   Budget: ['id', 'category', 'item', 'estimated', 'actual', 'currency', 'note'],
+  Locations: ['id', 'name', 'ko', 'category', 'lat', 'lng', 'note'],
 };
+
+const DEFAULT_LOCATIONS = [
+  ['m1', 'Lotnisko Incheon (T1/T2)', '인천국제공항', 'Transport', 37.4602, 126.4407, 'Przylot z Gdańska / start AREX'],
+  ['m2', 'Hotel Incheon / Songdo (do uzupełnienia)', '송도 센트럴파크', 'Hotel', 37.3925, 126.6398, 'Okolice Songdo Central Park'],
+  ['m3', 'Lotnisko Jeju', '제주국제공항', 'Transport', 33.5104, 126.4914, 'Lot lokalny na Jeju'],
+  ['m4', 'Hotel Jeju / Seogwipo (do uzupełnienia)', '서귀포시', 'Hotel', 33.2541, 126.5601, 'Południe wyspy Jeju'],
+  ['m5', 'Dworzec Seul (AREX / KTX)', '서울역', 'Transport', 37.5547, 126.9707, 'Główny węzeł kolejowy w Seulu'],
+];
 
 function jsonResponse(data) {
   return ContentService
     .createTextOutput(JSON.stringify(data))
     .setMimeType(ContentService.MimeType.JSON);
+}
+
+function ensureLocationsSheet(ss) {
+  let sheet = ss.getSheetByName('Locations');
+  if (sheet) return sheet;
+
+  sheet = ss.insertSheet('Locations');
+  const headers = SHEETS.Locations;
+  sheet.getRange(1, 1, 1, headers.length).setValues([headers]).setFontWeight('bold');
+  sheet.getRange(2, 1, DEFAULT_LOCATIONS.length, headers.length).setValues(DEFAULT_LOCATIONS);
+  sheet.setFrozenRows(1);
+  return sheet;
 }
 
 function readSheet(ss, name) {
@@ -32,6 +53,7 @@ function readSheet(ss, name) {
 function doGet(e) {
   try {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
+    ensureLocationsSheet(ss);
     const target = e && e.parameter && e.parameter.sheet;
     if (target && SHEETS[target]) {
       return jsonResponse({ data: readSheet(ss, target) });
@@ -55,7 +77,9 @@ function doPost(e) {
     }
 
     const ss = SpreadsheetApp.getActiveSpreadsheet();
-    const sheet = ss.getSheetByName(sheetName);
+    const sheet = sheetName === 'Locations'
+      ? ensureLocationsSheet(ss)
+      : ss.getSheetByName(sheetName);
     if (!sheet) {
       return jsonResponse({ ok: false, error: 'Sheet not initialized. Run setupSheet() first.' });
     }
@@ -98,6 +122,7 @@ function doPost(e) {
 
 function setupSheet() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
+  ensureLocationsSheet(ss);
 
   const seed = {
     Packing: [
@@ -141,7 +166,7 @@ function setupSheet() {
     ],
   };
 
-  Object.keys(SHEETS).forEach((name) => {
+  Object.keys(SHEETS).filter((name) => name !== 'Locations').forEach((name) => {
     let sheet = ss.getSheetByName(name);
     if (!sheet) {
       sheet = ss.insertSheet(name);

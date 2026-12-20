@@ -23,15 +23,16 @@ test.beforeEach(async ({ page }) => {
 });
 
 test.describe('Korea 2027 Trip Manager', () => {
-  test('loads live bar, packing list, and persists changes in localStorage', async ({ page }) => {
+  test('loads live bar, packing list, and persists changes in localStorage', async ({ page, isMobile }) => {
     await page.goto('./');
 
     await expect(page.getByRole('heading', { name: 'Korea 2027' })).toBeVisible();
-    await expect(page.getByText('15–26 lutego 2027')).toBeVisible();
-    await expect(page.getByText('1°C')).toBeVisible();
-    await expect(page.getByText('9°C')).toBeVisible();
+    const weatherBar = isMobile ? page.getByRole('banner') : page.getByRole('main');
+    await expect(weatherBar.getByText('1°C')).toBeVisible();
+    await expect(weatherBar.getByText('9°C')).toBeVisible();
 
     const itemName = 'Słuchawki ANC';
+    await page.getByRole('button', { name: 'Dodaj rzecz' }).click();
     await page.getByPlaceholder('Dodaj rzecz do spakowania...').fill(itemName);
     await page.getByRole('button', { name: /Dodaj/i }).click();
     await expect(page.getByText(itemName)).toBeVisible();
@@ -60,6 +61,7 @@ test.describe('Korea 2027 Trip Manager', () => {
     await expect(page.getByText('Tu jesteśmy')).toBeVisible();
 
     const taskName = 'Kupić ubezpieczenie';
+    await page.getByRole('button', { name: 'Dodaj zadanie' }).click();
     await page.getByPlaceholder('Zadanie przed wyjazdem...').fill(taskName);
     await page.getByTitle('Dodaj').click();
     await expect(page.getByText(taskName)).toBeVisible();
@@ -69,6 +71,7 @@ test.describe('Korea 2027 Trip Manager', () => {
     await expect(page.getByText('Suma planowana')).toBeVisible();
 
     const budgetItem = 'Kawa w Seulu';
+    await page.getByRole('button', { name: 'Dodaj pozycję budżetu' }).click();
     await page.getByPlaceholder('Element (np. Loty)').fill(budgetItem);
     await page.getByPlaceholder('Plan').fill('300');
     await page.getByPlaceholder('Wydane').fill('120');

@@ -3,76 +3,7 @@ import { ExternalLink, Hotel, LocateFixed, MapPin, Navigation, Plus, Trash2 } fr
 
 const PLACES_STORAGE_KEY = 'korea_map_places_v1';
 
-const DEFAULT_PLACES = [
-  {
-    id: 'm1',
-    name: 'Lotnisko Incheon (T1/T2)',
-    ko: '인천국제공항',
-    category: 'Transport',
-    lat: 37.4602,
-    lng: 126.4407,
-    note: 'Przylot z Gdańska / start AREX',
-  },
-  {
-    id: 'm2',
-    name: 'Hotel Incheon / Songdo (do uzupełnienia)',
-    ko: '송도 센트럴파크',
-    category: 'Hotel',
-    lat: 37.3925,
-    lng: 126.6398,
-    note: 'Okolice Songdo Central Park',
-  },
-  {
-    id: 'm3',
-    name: 'Lotnisko Jeju',
-    ko: '제주국제공항',
-    category: 'Transport',
-    lat: 33.5104,
-    lng: 126.4914,
-    note: 'Lot lokalny na Jeju',
-  },
-  {
-    id: 'm4',
-    name: 'Hotel Jeju / Seogwipo (do uzupełnienia)',
-    ko: '서귀포시',
-    category: 'Hotel',
-    lat: 33.2541,
-    lng: 126.5601,
-    note: 'Południe wyspy Jeju',
-  },
-  {
-    id: 'm5',
-    name: 'Dworzec Seul (AREX / KTX)',
-    ko: '서울역',
-    category: 'Transport',
-    lat: 37.5547,
-    lng: 126.9707,
-    note: 'Główny węzeł kolejowy w Seulu',
-  },
-];
-
 const CATEGORIES = ['Hotel', 'Transport', 'Atrakcja', 'Jedzenie'];
-
-function loadPlaces() {
-  try {
-    const raw = localStorage.getItem(PLACES_STORAGE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) return parsed;
-    }
-  } catch {
-    // ignore corrupted storage
-  }
-  return DEFAULT_PLACES;
-}
-
-function savePlaces(places) {
-  try {
-    localStorage.setItem(PLACES_STORAGE_KEY, JSON.stringify(places));
-  } catch {
-    // ignore storage quota errors
-  }
-}
 
 function haversineKm(lat1, lng1, lat2, lng2) {
   const toRad = (deg) => (deg * Math.PI) / 180;
@@ -115,13 +46,13 @@ function buildKakaoUrl(place, userPos) {
   return `https://map.kakao.com/?q=${label}`;
 }
 
-export default function MapTab() {
-  const [places, setPlaces] = useState(loadPlaces);
-  const [selectedId, setSelectedId] = useState(() => loadPlaces()[0]?.id || null);
+export default function MapTab({ items: places = [], onCreate, onDelete, dataLoaded = true }) {
+  const [selectedId, setSelectedId] = useState(() => places[0]?.id || null);
   const [userPos, setUserPos] = useState(null);
   const [geoStatus, setGeoStatus] = useState('idle');
   const [geoError, setGeoError] = useState('');
   const mapRef = useRef(null);
+  const legacyMigrationStarted = useRef(false);
   const [form, setForm] = useState({
     name: '',
     ko: '',
@@ -132,8 +63,30 @@ export default function MapTab() {
   });
 
   useEffect(() => {
-    savePlaces(places);
-  }, [places]);
+    if (!dataLoaded || legacyMigrationStarted.current) return;
+    legacyMigrationStarted.current = true;
+
+    let legacyPlaces;
+    try {
+      const raw = localStorage.getItem(PLACES_STORAGE_KEY);
+      if (!raw) return;
+      legacyPlaces = JSON.parse(raw);
+      if (!Array.isArray(legacyPlaces)) return;
+    } catch {
+      return;
+    }
+
+    const savedIds = new Set(places.map((place) => String(place.id)));
+    const placesToMigrate = legacyPlaces.filter((place) => !savedIds.has(String(place.id)));
+    if (placesToMigrate.length === 0) {
+      localStorage.removeItem(PLACES_STORAGE_KEY);
+      return;
+    }
+
+    Promise.all(placesToMigrate.map((place) => onCreate(place))).then((results) => {
+      if (results.every(Boolean)) localStorage.removeItem(PLACES_STORAGE_KEY);
+    });
+  }, [dataLoaded, onCreate, places]);
 
   const requestLocation = () => {
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
@@ -179,19 +132,16 @@ export default function MapTab() {
       lng: form.lng !== '' && !Number.isNaN(parsedLng) ? parsedLng : null,
       note: form.note.trim(),
     };
-    setPlaces((prev) => [...prev, newPlace]);
+    onCreate(newPlace);
     setSelectedId(newPlace.id);
     setForm({ name: '', ko: '', category: 'Hotel', lat: '', lng: '', note: '' });
   };
 
   const handleDelete = (id) => {
-    setPlaces((prev) => {
-      const next = prev.filter((p) => p.id !== id);
-      if (selectedId === id) {
-        setSelectedId(next[0]?.id || null);
-      }
-      return next;
-    });
+    onDelete(id);
+    if (selectedId === id) {
+      setSelectedId(places.find((place) => place.id !== id)?.id || null);
+    }
   };
 
   const selectedPlace = places.find((p) => p.id === selectedId) || places[0] || null;
