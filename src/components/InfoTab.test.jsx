@@ -39,6 +39,8 @@ describe('InfoTab', () => {
     const user = userEvent.setup();
     const speak = vi.fn();
     const cancel = vi.fn();
+    const resume = vi.fn();
+    const koreanVoice = { lang: 'ko-KR', name: 'Korean' };
     class MockUtterance {
       constructor(text) {
         this.text = text;
@@ -47,7 +49,12 @@ describe('InfoTab', () => {
       }
     }
 
-    vi.stubGlobal('speechSynthesis', { speak, cancel });
+    vi.stubGlobal('speechSynthesis', {
+      speak,
+      cancel,
+      resume,
+      getVoices: vi.fn(() => [koreanVoice]),
+    });
     vi.stubGlobal('SpeechSynthesisUtterance', MockUtterance);
 
     render(<InfoTab />);
@@ -55,11 +62,15 @@ describe('InfoTab', () => {
     await user.click(screen.getByRole('button', { name: /Odsłuchaj Dzień dobry \/ Cześć/i }));
 
     expect(cancel).toHaveBeenCalledTimes(1);
+    expect(resume).toHaveBeenCalledTimes(2);
     expect(speak).toHaveBeenCalledTimes(1);
     expect(speak.mock.calls[0][0]).toMatchObject({
       text: '안녕하세요',
       lang: 'ko-KR',
       rate: 0.9,
+      volume: 1,
+      pitch: 1,
+      voice: koreanVoice,
     });
   });
 });

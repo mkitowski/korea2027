@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Check, Copy, Maximize2, MapPin, Phone, ShieldAlert, Sparkles, Volume2, X } from 'lucide-react';
 
 const PHRASES = [
@@ -126,19 +126,49 @@ export default function InfoTab() {
   const [copiedId, setCopiedId] = useState(null);
   const [speakingId, setSpeakingId] = useState(null);
   const [fullscreenPhrase, setFullscreenPhrase] = useState(null);
+  const [speechVoices, setSpeechVoices] = useState([]);
 
-  const canSpeak = typeof window !== 'undefined' && 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined';
+  const canSpeak = typeof window !== 'undefined'
+    && 'speechSynthesis' in window
+    && typeof window.SpeechSynthesisUtterance !== 'undefined';
+
+  useEffect(() => {
+    if (!canSpeak) return undefined;
+
+    const loadVoices = () => {
+      setSpeechVoices(window.speechSynthesis.getVoices?.() ?? []);
+    };
+
+    loadVoices();
+    window.speechSynthesis.addEventListener?.('voiceschanged', loadVoices);
+
+    return () => {
+      window.speechSynthesis?.removeEventListener?.('voiceschanged', loadVoices);
+    };
+  }, [canSpeak]);
 
   const speakPhrase = (phrase) => {
     if (!canSpeak) return;
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(phrase.ko);
+    const synthesis = window.speechSynthesis;
+    synthesis.cancel();
+
+    const utterance = new window.SpeechSynthesisUtterance(phrase.ko);
     utterance.lang = 'ko-KR';
     utterance.rate = 0.9;
+    utterance.volume = 1;
+    utterance.pitch = 1;
+
+    const koreanVoice = speechVoices.find((voice) =>
+      voice.lang?.toLowerCase().replace('_', '-').startsWith('ko')
+    );
+    if (koreanVoice) utterance.voice = koreanVoice;
+
     utterance.onend = () => setSpeakingId((prev) => (prev === phrase.id ? null : prev));
     utterance.onerror = () => setSpeakingId((prev) => (prev === phrase.id ? null : prev));
     setSpeakingId(phrase.id);
-    window.speechSynthesis.speak(utterance);
+    synthesis.resume?.();
+    synthesis.speak(utterance);
+    synthesis.resume?.();
   };
 
   const visiblePhrases = category === 'Wszystkie'
