@@ -38,6 +38,23 @@ export default function App() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
+  const isPackingDone = data.Packing.length > 0 && data.Packing.every((item) => item.packed);
+  const isTimelineDone = data.Timeline.length > 0 && data.Timeline.every((item) => item.status === 'Gotowe');
+
+  const visibleTabs = TABS.filter((t) => {
+    if (t.id === 'Packing' && isPackingDone) return false;
+    if (t.id === 'Timeline' && isTimelineDone) return false;
+    return true;
+  });
+
+  const activeTab = visibleTabs.some((t) => t.id === tab) ? tab : (visibleTabs[0]?.id || 'Itinerary');
+
+  useEffect(() => {
+    if (activeTab !== tab) {
+      setTab(activeTab);
+    }
+  }, [activeTab, tab]);
+
   const load = async (clearError = true) => {
     setLoading(true);
     if (clearError) setError('');
@@ -107,12 +124,12 @@ export default function App() {
           </div>
 
           <nav className="hidden gap-0.5 overflow-x-auto sm:flex">
-            {TABS.map(({ id, label, hangul, icon: Icon }) => (
+            {visibleTabs.map(({ id, label, hangul, icon: Icon }) => (
               <button
                 key={id}
                 onClick={() => setTab(id)}
                 className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-left font-medium transition ${
-                  tab === id ? 'bg-[#0047A0]/10 text-[#0047A0]' : 'text-slate-600 hover:bg-slate-100'
+                  activeTab === id ? 'bg-[#0047A0]/10 text-[#0047A0]' : 'text-slate-600 hover:bg-slate-100'
                 }`}
               >
                 <Icon className="h-4 w-4 shrink-0" />
@@ -147,7 +164,7 @@ export default function App() {
           </div>
         )}
 
-        {tab === 'Itinerary' && (
+        {activeTab === 'Itinerary' && (
           <ItineraryTab
             items={data.Itinerary}
             onCreate={(item) => handleCreate('Itinerary', item)}
@@ -155,7 +172,7 @@ export default function App() {
             onDelete={(id) => handleDelete('Itinerary', id)}
           />
         )}
-        {tab === 'JetLag' && (
+        {activeTab === 'JetLag' && (
           <JetLagTab
             items={data.JetLag}
             onCreate={(item) => handleCreate('JetLag', item)}
@@ -163,7 +180,7 @@ export default function App() {
             onDelete={(id) => handleDelete('JetLag', id)}
           />
         )}
-        {tab === 'Packing' && (
+        {activeTab === 'Packing' && (
           <PackingTab
             items={data.Packing}
             onCreate={(item) => handleCreate('Packing', item)}
@@ -171,7 +188,7 @@ export default function App() {
             onDelete={(id) => handleDelete('Packing', id)}
           />
         )}
-        {tab === 'Timeline' && (
+        {activeTab === 'Timeline' && (
           <TimelineTab
             items={data.Timeline}
             onCreate={(item) => handleCreate('Timeline', item)}
@@ -179,7 +196,7 @@ export default function App() {
             onDelete={(id) => handleDelete('Timeline', id)}
           />
         )}
-        {tab === 'Budget' && (
+        {activeTab === 'Budget' && (
           <BudgetTab
             items={data.Budget}
             onCreate={(item) => handleCreate('Budget', item)}
@@ -187,8 +204,8 @@ export default function App() {
             onDelete={(id) => handleDelete('Budget', id)}
           />
         )}
-        {tab === 'Calculator' && <CalculatorTab />}
-        {tab === 'Map' && (
+        {activeTab === 'Calculator' && <CalculatorTab />}
+        {activeTab === 'Map' && (
           <MapTab
             items={data.Locations}
             onCreate={(item) => handleCreate('Locations', item)}
@@ -196,7 +213,7 @@ export default function App() {
             dataLoaded={!loading}
           />
         )}
-        {tab === 'Info' && <InfoTab />}
+        {activeTab === 'Info' && <InfoTab />}
 
         <footer className="mt-8 text-center text-[11px] font-medium tracking-wide text-slate-400">
           Kitek 2026
@@ -204,8 +221,8 @@ export default function App() {
       </main>
 
       <nav className="fixed bottom-0 left-0 right-0 z-20 flex overflow-x-auto border-t border-slate-200/90 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md sm:hidden">
-        {TABS.map(({ id, shortLabel, icon: Icon }) => {
-          const active = tab === id;
+        {visibleTabs.map(({ id, shortLabel, icon: Icon }) => {
+          const active = activeTab === id;
           return (
             <button
               key={id}

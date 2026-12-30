@@ -150,4 +150,46 @@ describe('ItineraryTab', () => {
     expect(bukchonLink).toHaveAttribute('href', expect.stringContaining('https://map.naver.com/p/search/'));
     expect(screen.queryByRole('link', { name: 'Otwórz w Naver Map: Lot do Helsinek' })).not.toBeInTheDocument();
   });
+
+  it('highlights current point in "Tu jesteśmy" banner during the trip', () => {
+    const tripItems = [
+      {
+        id: 'it23',
+        day: 2,
+        date: '2027-02-17',
+        time: '17:00–18:30',
+        title: 'Spacer wzdłuż Cheonggyecheon',
+        district: 'Cheonggyecheon',
+        category: 'Foto',
+        notes: '',
+        done: false,
+      },
+      {
+        id: 'it24',
+        day: 2,
+        date: '2027-02-17',
+        time: '18:30–20:00',
+        title: 'Myeong-dong na szybko',
+        district: 'Myeong-dong',
+        category: 'Foto',
+        notes: '',
+        done: false,
+      },
+    ];
+
+    // 17:30 KST = 08:30 UTC on 2027-02-17
+    render(
+      <ItineraryTab
+        items={tripItems}
+        now={new Date('2027-02-17T08:30:00Z')}
+        onCreate={vi.fn()}
+        onUpdate={vi.fn()}
+        onDelete={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText('Tu jesteśmy')).toBeInTheDocument();
+    expect(screen.getByText('Teraz: Spacer wzdłuż Cheonggyecheon')).toBeInTheDocument();
+    expect(screen.getByText('Teraz')).toBeInTheDocument();
+  });
 });

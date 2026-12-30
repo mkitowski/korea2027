@@ -65,13 +65,66 @@ function getTimeSortMinutes(time) {
   return minutes;
 }
 
+function getZonedDateTime(now, timeZone) {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).formatToParts(now);
+  const get = (type) => parts.find((p) => p.type === type)?.value || '00';
+  const hour = Number(get('hour')) % 24;
+  const minute = Number(get('minute'));
+  return {
+    date: `${get('year')}-${get('month')}-${get('day')}`,
+    minutes: hour * 60 + minute,
+    clock: `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`,
+  };
+}
+
+function addDaysIso(iso, days) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ''));
+  if (!match) return iso;
+  const dt = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]) + days));
+  return dt.toISOString().slice(0, 10);
+}
+
+function toCompareKey(date, minutes) {
+  return `${date}T${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+}
+
+function getItemTimeKeys(item) {
+  const date = String(item.date || '').trim();
+  const str = String(item.time || '').trim();
+  const rangeMatch = /^(\d{1,2}):(\d{2})(?:\s*[–-]\s*(\d{1,2}):(\d{2}))?/.exec(str);
+  if (!date || !rangeMatch) return null;
+
+  const startMin = Number(rangeMatch[1]) * 60 + Number(rangeMatch[2]);
+  const endMin = rangeMatch[3] !== undefined
+    ? Number(rangeMatch[3]) * 60 + Number(rangeMatch[4])
+    : startMin + 30;
+
+  const isPlOvernight = /polskiego zegara/i.test(str) && Number(rangeMatch[1]) < 5;
+  const startDate = isPlOvernight ? addDaysIso(date, 1) : date;
+  const endDate = endMin < startMin ? addDaysIso(startDate, 1) : startDate;
+
+  return {
+    usePolishClock: date === '2027-02-16' || /polskiego zegara/i.test(str),
+    startKey: toCompareKey(startDate, startMin),
+    endKey: toCompareKey(endDate, endMin),
+  };
+}
+
 function formatDisplayDate(iso) {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ''));
   if (!match) return iso || '';
   return `${match[3]}.${match[2]}.${match[1]}`;
 }
 
-export default function ItineraryTab({ items = [], onCreate, onUpdate, onDelete }) {
+export default function ItineraryTab({ items = [], onCreate, onUpdate, onDelete, now }) {
   const [selectedDay, setSelectedDay] = useState('ALL');
   const [selectedCategory, setSelectedCategory] = useState('ALL');
   const [isAddFormOpen, setIsAddFormOpen] = useState(false);
@@ -90,6 +143,51 @@ export default function ItineraryTab({ items = [], onCreate, onUpdate, onDelete 
   const doneCount = items.filter((i) => i.done).length;
   const totalCount = items.length;
   const pct = totalCount ? Math.round((doneCount / totalCount) * 100) : 0;
+
+  const nowStatus = useMemo(() => {
+    const refNow = now instanceof Date ? now : new Date();
+    const kstNow = getZonedDateTime(refNow, 'Asia/Seoul');
+    const plNow = getZonedDateTime(refNow, 'Europe/Warsaw');
+    const kstKey = toCompareKey(kstNow.date, kstNow.minutes);
+    const plKey = toCompareKey(plNow.date, plNow.minutes);
+
+    const chronological = [...items].sort((a, b) => {
+      const dayDiff = (Number(a.day) || 1) - (Number(b.day) || 1);
+      if (dayDiff !== 0) return dayDiff;
+      return getTimeSortMinutes(a.time) - getTimeSortMinutes(b.time);
+    });
+
+    let currentItem = null;
+    let nextItem = null;
+
+    for (const item of chronological) {
+      const keys = getItemTimeKeys(item);
+      if (!keys) continue;
+      const cmpKey = keys.usePolishClock ? plKey : kstKey;
+      if (cmpKey >= keys.startKey && cmpKey < keys.endKey) {
+        currentItem = item;
+        break;
+      }
+      if (!nextItem && cmpKey < keys.startKey && !item.done) {
+        nextItem = item;
+      }
+    }
+
+    if (!currentItem && !nextItem) {
+      nextItem = chronological.find((i) => !i.done && (getItemTimeKeys(i)?.startKey || '') > kstKey) || null;
+    }
+
+    const activeItem = currentItem || nextItem;
+    const isDuringTrip = kstNow.date >= '2027-02-16' && kstNow.date <= '2027-02-20';
+    return {
+      kstNow,
+      currentItem,
+      nextItem,
+      activeId: activeItem?.id || null,
+      isCurrent: Boolean(currentItem),
+      isDuringTrip,
+    };
+  }, [items, now]);
 
   const availableDays = useMemo(() => {
     const days = new Set(items.map((i) => Number(i.day) || 1));
@@ -202,6 +300,31 @@ export default function ItineraryTab({ items = [], onCreate, onUpdate, onDelete 
           />
         </div>
       </div>
+
+      {/* Kafelek "Tu jesteśmy" */}
+      {items.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-1.5 rounded-xl border border-[#CD2E3A]/30 bg-[#CD2E3A]/5 px-3 py-2">
+          <div className="flex items-center gap-2">
+            <span className="relative flex h-3 w-3 items-center justify-center">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#CD2E3A]/60" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-[#CD2E3A]" />
+            </span>
+            <span className="text-xs font-bold uppercase tracking-wide text-[#CD2E3A]">
+              Tu jesteśmy
+            </span>
+            <span className="text-xs font-medium text-slate-600">
+              {formatDisplayDate(nowStatus.kstNow.date)} · {nowStatus.kstNow.clock} KST
+            </span>
+          </div>
+          <span className="text-xs font-medium text-slate-700">
+            {nowStatus.currentItem
+              ? `Teraz: ${nowStatus.currentItem.title}`
+              : nowStatus.nextItem
+                ? `${nowStatus.isDuringTrip ? 'Kolejny punkt' : 'Start'}: ${formatDisplayDate(nowStatus.nextItem.date)} · ${nowStatus.nextItem.time}`
+                : 'Wszystkie zaplanowane punkty za Tobą'}
+          </span>
+        </div>
+      )}
 
       {/* Filtry po dniu i szybki podgląd Foto / Jedzenie */}
       <div className="space-y-1.5 rounded-xl border border-slate-200 bg-white p-2 shadow-xs sm:p-3">
@@ -393,11 +516,19 @@ export default function ItineraryTab({ items = [], onCreate, onUpdate, onDelete 
                 </div>
 
                 <ol className="relative space-y-2.5 border-l-2 border-slate-200 pl-4">
-                  {list.map((item) => (
+                  {list.map((item) => {
+                    const isActivePoint = nowStatus.activeId === item.id;
+                    return (
                     <li key={item.id} className="relative">
                       <span
                         className={`absolute -left-[21px] top-3 h-2.5 w-2.5 rounded-full border-2 border-white ${
-                          item.done ? 'bg-emerald-500' : 'bg-[#0047A0]'
+                          item.done
+                            ? 'bg-emerald-500'
+                            : isActivePoint && nowStatus.isCurrent
+                              ? 'bg-[#CD2E3A] ring-4 ring-[#CD2E3A]/20'
+                              : isActivePoint
+                                ? 'bg-[#0047A0] ring-4 ring-[#0047A0]/15'
+                                : 'bg-[#0047A0]'
                         }`}
                       />
                       {editingId === item.id ? (
@@ -473,7 +604,13 @@ export default function ItineraryTab({ items = [], onCreate, onUpdate, onDelete 
                         </div>
                       ) : (
                         <div className={`flex items-start justify-between gap-2 rounded-lg border p-2.5 transition ${
-                          item.done ? 'border-slate-100 bg-slate-50/70' : 'border-slate-200/80 bg-white'
+                          item.done
+                            ? 'border-slate-100 bg-slate-50/70'
+                            : isActivePoint && nowStatus.isCurrent
+                              ? 'border-[#CD2E3A]/50 bg-[#CD2E3A]/[0.04] shadow-xs'
+                              : isActivePoint
+                                ? 'border-[#0047A0]/40 bg-[#0047A0]/[0.03] shadow-xs'
+                                : 'border-slate-200/80 bg-white'
                         }`}>
                           <div className="flex min-w-0 flex-1 items-start gap-2.5">
                             <button
@@ -490,6 +627,17 @@ export default function ItineraryTab({ items = [], onCreate, onUpdate, onDelete 
                             </button>
                             <div className="min-w-0 flex-1">
                               <div className="flex flex-wrap items-center gap-1.5">
+                                {isActivePoint && !item.done && (
+                                  <span
+                                    className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${
+                                      nowStatus.isCurrent
+                                        ? 'bg-[#CD2E3A] text-white'
+                                        : 'bg-[#0047A0] text-white'
+                                    }`}
+                                  >
+                                    {nowStatus.isCurrent ? 'Teraz' : 'Następny'}
+                                  </span>
+                                )}
                                 {item.time && (
                                   <span className="inline-flex items-center gap-1 font-mono text-xs font-semibold text-slate-700">
                                     <Clock className="h-3 w-3 text-slate-400" />
@@ -558,7 +706,8 @@ export default function ItineraryTab({ items = [], onCreate, onUpdate, onDelete 
                         </div>
                       )}
                     </li>
-                  ))}
+                    );
+                  })}
                 </ol>
               </section>
             );

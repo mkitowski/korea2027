@@ -146,4 +146,22 @@ describe('App', () => {
       expect(screen.getByText('Błąd zapisu (Brak połączenia)')).toBeInTheDocument();
     });
   });
+
+  it('hides Packing and Timeline tabs when all their items are completed', async () => {
+    const completedData = {
+      ...structuredClone(sheets.INITIAL_DATA),
+      Packing: sheets.INITIAL_DATA.Packing.map((item) => ({ ...item, packed: true })),
+      Timeline: sheets.INITIAL_DATA.Timeline.map((item) => ({ ...item, status: 'Gotowe' })),
+    };
+    vi.mocked(sheets.fetchAll).mockResolvedValueOnce(completedData);
+
+    render(<App />);
+
+    await waitFor(() => {
+      expect(screen.getByText(/Plan wyprawy · Seul \(solo\)/i)).toBeInTheDocument();
+    });
+
+    expect(screen.queryByRole('button', { name: /Lista rzeczy/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Timeline/i })).not.toBeInTheDocument();
+  });
 });
