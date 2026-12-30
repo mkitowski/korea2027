@@ -57,7 +57,7 @@ test.describe('Korea 2027 Trip Manager', () => {
     const nav = isMobile ? page.locator('nav').last() : page.locator('header nav');
 
     // Timeline flow
-    await nav.getByRole('button', { name: /Timeline/i }).click();
+    await nav.getByRole('button', { name: /Timeline|Zadania/i }).click();
     await expect(page.getByText('Tu jesteśmy')).toBeVisible();
 
     const taskName = 'Kupić ubezpieczenie';
