@@ -80,4 +80,44 @@ describe('ItineraryTab', () => {
       expect.objectContaining({ title: 'Seongsu-dong', done: false })
     );
   });
+
+  it('keeps overnight Polish-clock flight segments at the end of Day 1 and shows day title', () => {
+    const flightItems = [
+      {
+        id: 'f1',
+        day: 1,
+        date: '2027-02-16',
+        time: '05:15',
+        title: 'Pobudka',
+        district: 'Gdańsk',
+        category: 'Transport',
+        notes: '',
+        done: false,
+      },
+      {
+        id: 'f2',
+        day: 1,
+        date: '2027-02-16',
+        time: '01:30–04:25 (wg „polskiego zegara”)',
+        title: 'Wybudzenie przed lądowaniem',
+        district: 'HEL → ICN',
+        category: 'Transport',
+        notes: '',
+        done: false,
+      },
+    ];
+
+    render(
+      <ItineraryTab
+        items={flightItems}
+        onCreate={vi.fn()}
+        onUpdate={vi.fn()}
+        onDelete={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText(/Wyjazd z buforem i „polski zegar” w locie/)).toBeInTheDocument();
+    const titles = screen.getAllByText(/Pobudka|Wybudzenie przed lądowaniem/).map((el) => el.textContent);
+    expect(titles).toEqual(['Pobudka', 'Wybudzenie przed lądowaniem']);
+  });
 });

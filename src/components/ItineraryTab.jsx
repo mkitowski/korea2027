@@ -11,6 +11,25 @@ const CATEGORY_STYLE = {
   Nocleg: 'bg-emerald-50 text-emerald-700 border-emerald-200',
 };
 
+const DAY_TITLES = {
+  '2027-02-16': 'Wyjazd z buforem i „polski zegar” w locie',
+  '2027-02-17': 'Przylot i rozruch w Jongno (czas lokalny)',
+  '2027-02-18': 'Klasyczny Seul i Namsan (czas lokalny)',
+  '2027-02-19': 'DDP i nocny finał (czas lokalny)',
+  '2027-02-20': 'Check-out i wylot (czas lokalny)',
+};
+
+function getTimeSortMinutes(time) {
+  const str = String(time || '').trim();
+  const match = /^(\d{1,2}):(\d{2})/.exec(str);
+  if (!match) return Number.MAX_SAFE_INTEGER;
+  let minutes = Number(match[1]) * 60 + Number(match[2]);
+  if (/polskiego zegara/i.test(str) && Number(match[1]) < 5) {
+    minutes += 24 * 60;
+  }
+  return minutes;
+}
+
 function formatDisplayDate(iso) {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ''));
   if (!match) return iso || '';
@@ -55,6 +74,8 @@ export default function ItineraryTab({ items = [], onCreate, onUpdate, onDelete 
     const sorted = [...filtered].sort((a, b) => {
       const dayDiff = (Number(a.day) || 1) - (Number(b.day) || 1);
       if (dayDiff !== 0) return dayDiff;
+      const minDiff = getTimeSortMinutes(a.time) - getTimeSortMinutes(b.time);
+      if (minDiff !== 0) return minDiff;
       return (a.time || '').localeCompare(b.time || '');
     });
     for (const item of sorted) {
@@ -260,9 +281,10 @@ export default function ItineraryTab({ items = [], onCreate, onUpdate, onDelete 
             className="rounded-lg border border-slate-300 px-3 py-2 text-base sm:col-span-3 sm:text-sm"
           />
           <input
-            type="time"
+            type="text"
             value={form.time}
             onChange={(e) => setForm({ ...form, time: e.target.value })}
+            placeholder="np. 09:00–11:30"
             aria-label="Godzina"
             className="rounded-lg border border-slate-300 px-3 py-2 text-base sm:col-span-2 sm:text-sm"
           />
@@ -317,11 +339,16 @@ export default function ItineraryTab({ items = [], onCreate, onUpdate, onDelete 
             return (
               <section key={day} className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-xs sm:p-4">
                 <div className="mb-3 flex items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
-                  <div className="flex items-baseline gap-2">
+                  <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                     <h3 className="text-base font-bold text-slate-900">Dzień {day}</h3>
                     {date && (
                       <span className="text-xs font-medium text-slate-500">
                         {formatDisplayDate(date)}
+                      </span>
+                    )}
+                    {DAY_TITLES[date] && (
+                      <span className="text-xs font-medium text-[#0047A0]">
+                        — {DAY_TITLES[date]}
                       </span>
                     )}
                   </div>
@@ -354,9 +381,10 @@ export default function ItineraryTab({ items = [], onCreate, onUpdate, onDelete 
                             className="rounded border border-slate-300 bg-white px-2 py-1.5 text-sm sm:col-span-3"
                           />
                           <input
-                            type="time"
+                            type="text"
                             value={draft.time || ''}
                             onChange={(e) => setDraft({ ...draft, time: e.target.value })}
+                            placeholder="Godzina"
                             className="rounded border border-slate-300 bg-white px-2 py-1.5 text-sm sm:col-span-2"
                           />
                           <select
