@@ -48,7 +48,7 @@ describe('MapTab', () => {
 
     await user.selectOptions(
       screen.getByRole('combobox', { name: 'Zapisana lokalizacja' }),
-      'm5'
+      'm2'
     );
 
     expect(screen.getByTitle('Mapa: Dworzec Seul (AREX / KTX)')).toBeInTheDocument();

@@ -1,0 +1,491 @@
+import { useMemo, useState } from 'react';
+import { Camera, Check, Clock, MapPin, Pencil, Plus, Trash2, Utensils, X } from 'lucide-react';
+
+const CATEGORIES = ['Zwiedzanie', 'Foto', 'Jedzenie', 'Transport', 'Nocleg'];
+
+const CATEGORY_STYLE = {
+  Zwiedzanie: 'bg-sky-50 text-sky-700 border-sky-200',
+  Foto: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+  Jedzenie: 'bg-amber-50 text-amber-800 border-amber-200',
+  Transport: 'bg-slate-100 text-slate-700 border-slate-200',
+  Nocleg: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+};
+
+function formatDisplayDate(iso) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ''));
+  if (!match) return iso || '';
+  return `${match[3]}.${match[2]}.${match[1]}`;
+}
+
+export default function ItineraryTab({ items = [], onCreate, onUpdate, onDelete }) {
+  const [selectedDay, setSelectedDay] = useState('ALL');
+  const [selectedCategory, setSelectedCategory] = useState('ALL');
+  const [isAddFormOpen, setIsAddFormOpen] = useState(false);
+  const [editingId, setEditingId] = useState(null);
+  const [draft, setDraft] = useState({});
+  const [form, setForm] = useState({
+    day: '1',
+    date: '',
+    time: '09:00',
+    title: '',
+    district: '',
+    category: 'Zwiedzanie',
+    notes: '',
+  });
+
+  const doneCount = items.filter((i) => i.done).length;
+  const totalCount = items.length;
+  const pct = totalCount ? Math.round((doneCount / totalCount) * 100) : 0;
+
+  const availableDays = useMemo(() => {
+    const days = new Set(items.map((i) => Number(i.day) || 1));
+    return [...days].sort((a, b) => a - b);
+  }, [items]);
+
+  const filtered = useMemo(() => {
+    return items.filter((item) => {
+      const dayMatch = selectedDay === 'ALL' || Number(item.day) === Number(selectedDay);
+      const catMatch = selectedCategory === 'ALL' || item.category === selectedCategory;
+      return dayMatch && catMatch;
+    });
+  }, [items, selectedDay, selectedCategory]);
+
+  const groupedByDay = useMemo(() => {
+    const map = new Map();
+    const sorted = [...filtered].sort((a, b) => {
+      const dayDiff = (Number(a.day) || 1) - (Number(b.day) || 1);
+      if (dayDiff !== 0) return dayDiff;
+      return (a.time || '').localeCompare(b.time || '');
+    });
+    for (const item of sorted) {
+      const day = Number(item.day) || 1;
+      if (!map.has(day)) {
+        map.set(day, { day, date: item.date || '', list: [] });
+      }
+      const group = map.get(day);
+      if (!group.date && item.date) group.date = item.date;
+      group.list.push(item);
+    }
+    return [...map.values()];
+  }, [filtered]);
+
+  const handleAdd = (e) => {
+    e.preventDefault();
+    if (!form.title.trim()) return;
+    onCreate({
+      id: crypto.randomUUID(),
+      day: Number(form.day) || 1,
+      date: form.date,
+      time: form.time.trim() || '09:00',
+      title: form.title.trim(),
+      district: form.district.trim(),
+      category: form.category,
+      notes: form.notes.trim(),
+      done: false,
+    });
+    setForm({
+      day: form.day,
+      date: form.date,
+      time: '09:00',
+      title: '',
+      district: '',
+      category: 'Zwiedzanie',
+      notes: '',
+    });
+    setIsAddFormOpen(false);
+  };
+
+  const startEdit = (item) => {
+    setEditingId(item.id);
+    setDraft({ ...item, day: String(item.day ?? 1) });
+  };
+
+  const saveEdit = () => {
+    if (!draft.title?.trim()) return;
+    onUpdate({
+      ...draft,
+      day: Number(draft.day) || 1,
+      title: draft.title.trim(),
+      district: (draft.district || '').trim(),
+      notes: (draft.notes || '').trim(),
+      time: (draft.time || '').trim(),
+    });
+    setEditingId(null);
+  };
+
+  return (
+    <div className="space-y-4 sm:space-y-5">
+      <div className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-xs sm:p-4">
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-sm font-medium">
+          <div>
+            <span className="text-slate-700">Plan wyprawy · Seul (solo)</span>
+            <p className="text-xs font-normal text-slate-500">
+              Harmonogram dzień po dniu z szybkimi filtrami foto i jedzenia (honbap).
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="text-[#0047A0]">
+              Zrobione {doneCount} z {totalCount} ({pct}%)
+            </span>
+            <button
+              type="button"
+              onClick={() => setIsAddFormOpen((open) => !open)}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#0047A0] text-white shadow-sm hover:bg-[#003880] active:bg-[#002e6b]"
+              title={isAddFormOpen ? 'Zamknij formularz punktu' : 'Dodaj punkt planu'}
+              aria-label={isAddFormOpen ? 'Zamknij formularz punktu' : 'Dodaj punkt planu'}
+              aria-expanded={isAddFormOpen}
+            >
+              {isAddFormOpen ? <X className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
+            </button>
+          </div>
+        </div>
+        <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
+          <div
+            className="h-full rounded-full bg-gradient-to-r from-[#CD2E3A] to-[#0047A0] transition-all duration-300"
+            style={{ width: `${pct}%` }}
+          />
+        </div>
+      </div>
+
+      {/* Filtry po dniu i szybki podgląd Foto / Jedzenie */}
+      <div className="space-y-2 rounded-xl border border-slate-200 bg-white p-3 shadow-xs sm:p-3.5">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setSelectedDay('ALL')}
+            className={`rounded-full px-3 py-1.5 text-xs font-medium transition ${
+              selectedDay === 'ALL'
+                ? 'bg-[#0047A0] text-white'
+                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+            }`}
+          >
+            Wszystkie dni
+          </button>
+          {availableDays.map((day) => (
+            <button
+              key={day}
+              type="button"
+              onClick={() => setSelectedDay(day)}
+              className={`rounded-full px-3 py-1.5 text-xs font-medium transition ${
+                Number(selectedDay) === day
+                  ? 'bg-[#0047A0] text-white'
+                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+              }`}
+            >
+              Dzień {day}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1.5 border-t border-slate-100 pt-2">
+          <button
+            type="button"
+            onClick={() => setSelectedCategory('ALL')}
+            className={`rounded-full px-2.5 py-1 text-xs font-medium transition ${
+              selectedCategory === 'ALL'
+                ? 'bg-slate-800 text-white'
+                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+            }`}
+          >
+            Wszystkie kategorie
+          </button>
+          <button
+            type="button"
+            onClick={() => setSelectedCategory(selectedCategory === 'Foto' ? 'ALL' : 'Foto')}
+            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium transition ${
+              selectedCategory === 'Foto'
+                ? 'bg-indigo-600 text-white'
+                : 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100'
+            }`}
+          >
+            <Camera className="h-3.5 w-3.5" />
+            Miejscówki foto
+          </button>
+          <button
+            type="button"
+            onClick={() => setSelectedCategory(selectedCategory === 'Jedzenie' ? 'ALL' : 'Jedzenie')}
+            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium transition ${
+              selectedCategory === 'Jedzenie'
+                ? 'bg-amber-600 text-white'
+                : 'bg-amber-50 text-amber-800 hover:bg-amber-100'
+            }`}
+          >
+            <Utensils className="h-3.5 w-3.5" />
+            Jedzenie (Solo / Honbap)
+          </button>
+          {['Zwiedzanie', 'Transport', 'Nocleg'].map((cat) => (
+            <button
+              key={cat}
+              type="button"
+              onClick={() => setSelectedCategory(selectedCategory === cat ? 'ALL' : cat)}
+              className={`rounded-full px-2.5 py-1 text-xs font-medium transition ${
+                selectedCategory === cat
+                  ? 'bg-slate-800 text-white'
+                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+              }`}
+            >
+              {cat}
+            </button>
+          ))}
+        </div>
+
+        {selectedCategory === 'Jedzenie' && (
+          <p className="rounded-lg bg-amber-50/80 px-3 py-1.5 text-xs text-amber-900">
+            Filtr solo (honbap): miejsca bez alkoholu, bez ryb i owoców morza.
+          </p>
+        )}
+        {selectedCategory === 'Foto' && (
+          <p className="rounded-lg bg-indigo-50/80 px-3 py-1.5 text-xs text-indigo-900">
+            Sprzęt: Nikon D750 — na mrozie noś zapasową baterię w wewnętrznej kieszeni.
+          </p>
+        )}
+      </div>
+
+      {isAddFormOpen && (
+        <form onSubmit={handleAdd} className="grid grid-cols-2 gap-2 rounded-xl border border-slate-200 bg-white p-3.5 shadow-xs sm:grid-cols-12 sm:p-4">
+          <input
+            type="number"
+            min="1"
+            value={form.day}
+            onChange={(e) => setForm({ ...form, day: e.target.value })}
+            placeholder="Dzień"
+            aria-label="Dzień"
+            className="rounded-lg border border-slate-300 px-3 py-2 text-base sm:col-span-2 sm:text-sm"
+          />
+          <input
+            type="date"
+            value={form.date}
+            onChange={(e) => setForm({ ...form, date: e.target.value })}
+            aria-label="Data"
+            className="rounded-lg border border-slate-300 px-3 py-2 text-base sm:col-span-3 sm:text-sm"
+          />
+          <input
+            type="time"
+            value={form.time}
+            onChange={(e) => setForm({ ...form, time: e.target.value })}
+            aria-label="Godzina"
+            className="rounded-lg border border-slate-300 px-3 py-2 text-base sm:col-span-2 sm:text-sm"
+          />
+          <select
+            value={form.category}
+            onChange={(e) => setForm({ ...form, category: e.target.value })}
+            aria-label="Kategoria"
+            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-base sm:col-span-3 sm:text-sm"
+          >
+            {CATEGORIES.map((c) => (
+              <option key={c} value={c}>{c}</option>
+            ))}
+          </select>
+          <input
+            type="text"
+            value={form.district}
+            onChange={(e) => setForm({ ...form, district: e.target.value })}
+            placeholder="Dzielnica (np. Jongno-gu)"
+            className="col-span-2 rounded-lg border border-slate-300 px-3 py-2 text-base sm:col-span-2 sm:text-sm"
+          />
+          <input
+            type="text"
+            value={form.title}
+            onChange={(e) => setForm({ ...form, title: e.target.value })}
+            placeholder="Tytuł / miejsce w Seulu..."
+            className="col-span-2 rounded-lg border border-slate-300 px-3 py-2 text-base sm:col-span-6 sm:text-sm"
+          />
+          <input
+            type="text"
+            value={form.notes}
+            onChange={(e) => setForm({ ...form, notes: e.target.value })}
+            placeholder="Notatki / wskazówki (foto, honbap, metro)..."
+            className="col-span-2 rounded-lg border border-slate-300 px-3 py-2 text-base sm:col-span-4 sm:text-sm"
+          />
+          <button
+            type="submit"
+            className="col-span-2 inline-flex min-h-[44px] items-center justify-center gap-1 rounded-lg bg-[#0047A0] px-4 py-2 text-sm font-medium text-white hover:bg-[#003880] sm:col-span-2 sm:min-h-0"
+          >
+            <Plus className="h-4 w-4" /> Dodaj
+          </button>
+        </form>
+      )}
+
+      {groupedByDay.length === 0 ? (
+        <div className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-400">
+          Brak punktów planu dla wybranych filtrów.
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {groupedByDay.map(({ day, date, list }) => {
+            const dayDone = list.filter((i) => i.done).length;
+            return (
+              <section key={day} className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-xs sm:p-4">
+                <div className="mb-3 flex items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+                  <div className="flex items-baseline gap-2">
+                    <h3 className="text-base font-bold text-slate-900">Dzień {day}</h3>
+                    {date && (
+                      <span className="text-xs font-medium text-slate-500">
+                        {formatDisplayDate(date)}
+                      </span>
+                    )}
+                  </div>
+                  <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600">
+                    {dayDone}/{list.length}
+                  </span>
+                </div>
+
+                <ol className="relative space-y-2.5 border-l-2 border-slate-200 pl-4">
+                  {list.map((item) => (
+                    <li key={item.id} className="relative">
+                      <span
+                        className={`absolute -left-[21px] top-3 h-2.5 w-2.5 rounded-full border-2 border-white ${
+                          item.done ? 'bg-emerald-500' : 'bg-[#0047A0]'
+                        }`}
+                      />
+                      {editingId === item.id ? (
+                        <div className="grid grid-cols-2 gap-2 rounded-lg border border-slate-200 bg-slate-50 p-2.5 sm:grid-cols-12">
+                          <input
+                            type="number"
+                            min="1"
+                            value={draft.day}
+                            onChange={(e) => setDraft({ ...draft, day: e.target.value })}
+                            className="rounded border border-slate-300 bg-white px-2 py-1.5 text-sm sm:col-span-2"
+                          />
+                          <input
+                            type="date"
+                            value={draft.date || ''}
+                            onChange={(e) => setDraft({ ...draft, date: e.target.value })}
+                            className="rounded border border-slate-300 bg-white px-2 py-1.5 text-sm sm:col-span-3"
+                          />
+                          <input
+                            type="time"
+                            value={draft.time || ''}
+                            onChange={(e) => setDraft({ ...draft, time: e.target.value })}
+                            className="rounded border border-slate-300 bg-white px-2 py-1.5 text-sm sm:col-span-2"
+                          />
+                          <select
+                            value={draft.category || 'Zwiedzanie'}
+                            onChange={(e) => setDraft({ ...draft, category: e.target.value })}
+                            className="rounded border border-slate-300 bg-white px-2 py-1.5 text-sm sm:col-span-2"
+                          >
+                            {CATEGORIES.map((c) => (
+                              <option key={c} value={c}>{c}</option>
+                            ))}
+                          </select>
+                          <input
+                            type="text"
+                            value={draft.district || ''}
+                            onChange={(e) => setDraft({ ...draft, district: e.target.value })}
+                            placeholder="Dzielnica"
+                            className="col-span-2 rounded border border-slate-300 bg-white px-2 py-1.5 text-sm sm:col-span-3"
+                          />
+                          <input
+                            type="text"
+                            value={draft.title || ''}
+                            onChange={(e) => setDraft({ ...draft, title: e.target.value })}
+                            placeholder="Tytuł / miejsce"
+                            className="col-span-2 rounded border border-slate-300 bg-white px-2 py-1.5 text-sm sm:col-span-6"
+                          />
+                          <input
+                            type="text"
+                            value={draft.notes || ''}
+                            onChange={(e) => setDraft({ ...draft, notes: e.target.value })}
+                            placeholder="Notatki"
+                            className="col-span-2 rounded border border-slate-300 bg-white px-2 py-1.5 text-sm sm:col-span-4"
+                          />
+                          <div className="col-span-2 flex justify-end gap-1 sm:col-span-2">
+                            <button
+                              type="button"
+                              onClick={saveEdit}
+                              className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-600 text-white hover:bg-emerald-700"
+                              aria-label="Zapisz zmiany"
+                            >
+                              <Check className="h-4 w-4" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setEditingId(null)}
+                              className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-slate-200 text-slate-700 hover:bg-slate-300"
+                              aria-label="Anuluj edycję"
+                            >
+                              <X className="h-4 w-4" />
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className={`flex items-start justify-between gap-2 rounded-lg border p-2.5 transition ${
+                          item.done ? 'border-slate-100 bg-slate-50/70' : 'border-slate-200/80 bg-white'
+                        }`}>
+                          <div className="flex min-w-0 flex-1 items-start gap-2.5">
+                            <button
+                              type="button"
+                              onClick={() => onUpdate({ ...item, done: !item.done })}
+                              aria-label={item.done ? `Oznacz jako niezrobione: ${item.title}` : `Oznacz jako zrobione: ${item.title}`}
+                              className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded border transition ${
+                                item.done
+                                  ? 'border-emerald-600 bg-emerald-600 text-white'
+                                  : 'border-slate-300 bg-white hover:border-[#0047A0]'
+                              }`}
+                            >
+                              {item.done && <Check className="h-3.5 w-3.5" />}
+                            </button>
+                            <div className="min-w-0 flex-1">
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                {item.time && (
+                                  <span className="inline-flex items-center gap-1 font-mono text-xs font-semibold text-slate-700">
+                                    <Clock className="h-3 w-3 text-slate-400" />
+                                    {item.time}
+                                  </span>
+                                )}
+                                <span className={`rounded-full border px-2 py-0.5 text-[11px] font-medium ${
+                                  CATEGORY_STYLE[item.category] || 'bg-slate-100 text-slate-700 border-slate-200'
+                                }`}>
+                                  {item.category}
+                                </span>
+                                {item.district && (
+                                  <span className="inline-flex items-center gap-0.5 text-xs text-slate-500">
+                                    <MapPin className="h-3 w-3 text-slate-400" />
+                                    {item.district}
+                                  </span>
+                                )}
+                              </div>
+                              <p className={`mt-1 text-sm font-semibold ${
+                                item.done ? 'text-slate-400 line-through' : 'text-slate-900'
+                              }`}>
+                                {item.title}
+                              </p>
+                              {item.notes && (
+                                <p className="mt-0.5 text-xs leading-relaxed text-slate-500">
+                                  {item.notes}
+                                </p>
+                              )}
+                            </div>
+                          </div>
+
+                          <div className="flex shrink-0 items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => startEdit(item)}
+                              className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                              aria-label={`Edytuj ${item.title}`}
+                            >
+                              <Pencil className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => onDelete(item.id)}
+                              className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                              aria-label={`Usuń ${item.title}`}
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </li>
+                  ))}
+                </ol>
+              </section>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}

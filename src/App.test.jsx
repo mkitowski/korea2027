@@ -40,6 +40,12 @@ describe('App', () => {
       expect(screen.getByText('Postęp pakowania')).toBeInTheDocument();
     });
 
+    await user.click(screen.getAllByRole('button', { name: /Plan wyprawy/i })[0]);
+    expect(screen.getByText(/Plan wyprawy · Seul \(solo\)/i)).toBeInTheDocument();
+
+    await user.click(screen.getAllByRole('button', { name: /Jet lag \+8h/i })[0]);
+    expect(screen.getByText(/Adaptacja do jet lagu \(\+8h w lutym\)/i)).toBeInTheDocument();
+
     await user.click(screen.getAllByRole('button', { name: /Timeline/i })[0]);
     await user.click(screen.getByRole('button', { name: 'Dodaj zadanie' }));
     expect(screen.getByPlaceholderText('Zadanie przed wyjazdem...')).toBeInTheDocument();

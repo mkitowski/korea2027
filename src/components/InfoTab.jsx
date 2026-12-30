@@ -110,11 +110,11 @@ const PHRASES = [
 
 const PLACES = [
   { name: 'Lotnisko Incheon (Terminal 1/2)', ko: '인천국제공항', note: 'Przylot / AREX do Seulu' },
-  { name: 'Songdo Central Park', ko: '송도 센트럴파크', note: 'Incheon / Songdo' },
-  { name: 'Lotnisko Jeju', ko: '제주국제공항', note: 'Przylot na wyspę Jeju' },
-  { name: 'Seogwipo (centrum / wodospady)', ko: '서귀포시', note: 'Południe Jeju' },
   { name: 'Dworzec Seul (AREX / KTX)', ko: '서울역', note: 'Główny węzeł kolejowy' },
-  { name: 'Myeongdong (Seul)', ko: '서울 명동', note: 'Zakupy / street food' },
+  { name: 'Myeongdong / Euljiro', ko: '서울 명동 · 을지로', note: 'Centrum, kawiarnie, metro' },
+  { name: 'Pałac Gyeongbokgung', ko: '경복궁', note: 'Architektura i poranne kadry' },
+  { name: 'Bukchon Hanok Village', ko: '북촌한옥마을', note: 'Tradycyjna zabudowa hanok' },
+  { name: 'Seongsu-dong', ko: '성수동', note: 'Street photo, kawiarnie i solo jedzenie' },
 ];
 
 const EMERGENCY = [
@@ -130,6 +130,7 @@ const PRACTICAL_TIPS = [
   'Gniazdka elektryczne: typ C/F (220V), takie same jak w Polsce — ciężkie przejściówki nie są potrzebne.',
   'Napiwki w restauracjach i taksówkach nie są praktykowane i mogą być odebrane jako pomyłka.',
   'Papago działa znacznie dokładniej niż Tłumacz Google przy koreańskim menu i znakach.',
+  'Jedzenie solo (혼밥, honbap): kimbap, bibimbap, mandu i kawiarnie są przyjazne dla 1 osoby; bez ryb i owoców morza powiedz „해산물 빼주세요” (he-san-mul pe-dżu-se-jo).',
 ];
 
 const CATEGORIES = ['Wszystkie', 'Podstawy', 'Jedzenie', 'Zakupy', 'Transport'];
@@ -235,21 +236,21 @@ export default function InfoTab() {
           <span className="text-2xl" aria-hidden="true">🇰🇷</span>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-base font-bold text-slate-900">Podsumowanie wyjazdu</h2>
+              <h2 className="text-base font-bold text-slate-900">Podsumowanie wyjazdu (Solo)</h2>
               <span className="rounded-full bg-[#CD2E3A]/10 px-2 py-0.5 text-[11px] font-medium text-[#CD2E3A]">
-                15–26 lutego 2027
+                Koniec lutego 2027
               </span>
             </div>
-            <p className="mt-1 text-sm font-semibold text-slate-700">Korea Południowa · 대한민국</p>
+            <p className="mt-1 text-sm font-semibold text-slate-700">Seul, Korea Południowa · 서울</p>
             <div className="mt-2 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-slate-500">
               <span className="inline-flex items-center gap-1">
                 <MapPin className="h-3 w-3 shrink-0 text-[#0047A0]" />
-                인천·송도 Incheon / Songdo
+                Gdańsk (GDN)
               </span>
               <span>→</span>
-              <span>제주·서귀포 Jeju / Seogwipo</span>
+              <span>Helsinki (HEL)</span>
               <span>→</span>
-              <span>서울 Seul</span>
+              <span>인천·서울 Incheon / Seul</span>
             </div>
           </div>
         </div>

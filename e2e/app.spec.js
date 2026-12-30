@@ -2,7 +2,6 @@ import { expect, test } from '@playwright/test';
 
 const MOCK_WEATHER = [
   { current: { temperature_2m: 1.2, weather_code: 1, wind_speed_10m: 9.4 } },
-  { current: { temperature_2m: 8.5, weather_code: 0, wind_speed_10m: 18.1 } },
   { current: { temperature_2m: 3.2, weather_code: 2, wind_speed_10m: 15.6 } },
 ];
 
@@ -30,7 +29,6 @@ test.describe('Korea 2027 Trip Manager', () => {
     await expect(page.getByRole('heading', { name: 'Korea 2027' })).toBeVisible();
     const weatherBar = isMobile ? page.getByRole('banner') : page.getByRole('main');
     await expect(weatherBar.getByText('1°C')).toBeVisible();
-    await expect(weatherBar.getByText('9°C')).toBeVisible();
     await expect(weatherBar.getByText('3°C')).toBeVisible();
 
     const itemName = 'Słuchawki ANC';

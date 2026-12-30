@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeftRight, Backpack, BookOpen, CalendarClock, Navigation, RefreshCw, Wallet } from 'lucide-react';
+import { ArrowLeftRight, Backpack, BookOpen, CalendarClock, Compass, Moon, Navigation, RefreshCw, Wallet } from 'lucide-react';
 import { fetchAll, INITIAL_DATA, mutateSheet } from './api/sheets';
 import PackingTab from './components/PackingTab';
 import TimelineTab from './components/TimelineTab';
+import ItineraryTab from './components/ItineraryTab';
+import JetLagTab from './components/JetLagTab';
 import BudgetTab from './components/BudgetTab';
 import CalculatorTab from './components/CalculatorTab';
 import MapTab from './components/MapTab';
@@ -20,8 +22,10 @@ function TaegeukMark({ className = 'h-6 w-6' }) {
 }
 
 const TABS = [
+  { id: 'Itinerary', label: 'Plan wyprawy', shortLabel: 'Plan', hangul: '여행일정', icon: Compass },
+  { id: 'JetLag', label: 'Jet lag +8h', shortLabel: 'Jet lag', hangul: '시차적응', icon: Moon },
   { id: 'Packing', label: 'Lista rzeczy', shortLabel: 'Lista', hangul: '준비물', icon: Backpack },
-  { id: 'Timeline', label: 'Timeline', shortLabel: 'Timeline', hangul: '일정', icon: CalendarClock },
+  { id: 'Timeline', label: 'Timeline', shortLabel: 'Zadania', hangul: '체크', icon: CalendarClock },
   { id: 'Budget', label: 'Budżet', shortLabel: 'Budżet', hangul: '예산', icon: Wallet },
   { id: 'Calculator', label: 'Kalkulator', shortLabel: 'Kurs', hangul: '환율', icon: ArrowLeftRight },
   { id: 'Map', label: 'Mapa', shortLabel: 'Mapa', hangul: '지도', icon: Navigation },
@@ -102,18 +106,18 @@ export default function App() {
             </div>
           </div>
 
-          <nav className="hidden gap-1 sm:flex">
+          <nav className="hidden gap-0.5 overflow-x-auto sm:flex">
             {TABS.map(({ id, label, hangul, icon: Icon }) => (
               <button
                 key={id}
                 onClick={() => setTab(id)}
-                className={`inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-left font-medium transition ${
+                className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-left font-medium transition ${
                   tab === id ? 'bg-[#0047A0]/10 text-[#0047A0]' : 'text-slate-600 hover:bg-slate-100'
                 }`}
               >
                 <Icon className="h-4 w-4 shrink-0" />
                 <span className="flex flex-col leading-tight">
-                  <span className="text-sm">{label}</span>
+                  <span className="text-xs lg:text-sm">{label}</span>
                   <span className="text-[10px] opacity-65">{hangul}</span>
                 </span>
               </button>
@@ -143,6 +147,22 @@ export default function App() {
           </div>
         )}
 
+        {tab === 'Itinerary' && (
+          <ItineraryTab
+            items={data.Itinerary}
+            onCreate={(item) => handleCreate('Itinerary', item)}
+            onUpdate={(item) => handleUpdate('Itinerary', item)}
+            onDelete={(id) => handleDelete('Itinerary', id)}
+          />
+        )}
+        {tab === 'JetLag' && (
+          <JetLagTab
+            items={data.JetLag}
+            onCreate={(item) => handleCreate('JetLag', item)}
+            onUpdate={(item) => handleUpdate('JetLag', item)}
+            onDelete={(id) => handleDelete('JetLag', id)}
+          />
+        )}
         {tab === 'Packing' && (
           <PackingTab
             items={data.Packing}
@@ -183,14 +203,14 @@ export default function App() {
         </footer>
       </main>
 
-      <nav className="fixed bottom-0 left-0 right-0 z-20 flex border-t border-slate-200/90 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md sm:hidden">
+      <nav className="fixed bottom-0 left-0 right-0 z-20 flex overflow-x-auto border-t border-slate-200/90 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md sm:hidden">
         {TABS.map(({ id, shortLabel, icon: Icon }) => {
           const active = tab === id;
           return (
             <button
               key={id}
               onClick={() => setTab(id)}
-              className={`relative flex min-h-[56px] flex-1 flex-col items-center justify-center gap-1 py-2 text-[11px] font-medium transition active:bg-slate-50 ${
+              className={`relative flex min-h-[56px] min-w-[60px] flex-1 shrink-0 flex-col items-center justify-center gap-1 px-1 py-2 text-[11px] font-medium transition active:bg-slate-50 ${
                 active ? 'text-[#0047A0]' : 'text-slate-500'
               }`}
             >

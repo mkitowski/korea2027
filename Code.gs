@@ -1,16 +1,19 @@
 const SHEETS = {
   Packing: ['id', 'name', 'category', 'packed'],
   Timeline: ['id', 'date', 'task', 'category', 'status'],
+  Itinerary: ['id', 'day', 'date', 'time', 'title', 'district', 'category', 'notes', 'done'],
+  JetLag: ['id', 'stage', 'dayLabel', 'timeWindow', 'action', 'notes', 'done'],
   Budget: ['id', 'category', 'item', 'estimated', 'actual', 'currency', 'note'],
   Locations: ['id', 'name', 'ko', 'category', 'lat', 'lng', 'note'],
 };
 
 const DEFAULT_LOCATIONS = [
-  ['m1', 'Lotnisko Incheon (T1/T2)', '인천국제공항', 'Transport', 37.4602, 126.4407, 'Przylot z Gdańska / start AREX'],
-  ['m2', 'Hotel Incheon / Songdo (do uzupełnienia)', '송도 센트럴파크', 'Hotel', 37.3925, 126.6398, 'Okolice Songdo Central Park'],
-  ['m3', 'Lotnisko Jeju', '제주국제공항', 'Transport', 33.5104, 126.4914, 'Lot lokalny na Jeju'],
-  ['m4', 'Hotel Jeju / Seogwipo (do uzupełnienia)', '서귀포시', 'Hotel', 33.2541, 126.5601, 'Południe wyspy Jeju'],
-  ['m5', 'Dworzec Seul (AREX / KTX)', '서울역', 'Transport', 37.5547, 126.9707, 'Główny węzeł kolejowy w Seulu'],
+  ['m1', 'Lotnisko Incheon (T1/T2)', '인천국제공항', 'Transport', 37.4602, 126.4407, 'Przylot z Helsinek (Finnair) / start AREX do Seulu'],
+  ['m2', 'Dworzec Seul (AREX / KTX)', '서울역', 'Transport', 37.5547, 126.9707, 'Główny węzeł kolejowy i przesiadka z AREX'],
+  ['m3', 'Nocleg Seul (Myeongdong / Euljiro)', '을지로입구역', 'Hotel', 37.5660, 126.9826, 'Baza wypadowa w centrum Seulu (do uzupełnienia)'],
+  ['m4', 'Pałac Gyeongbokgung', '경복궁', 'Atrakcja', 37.5796, 126.9770, 'Świetne światło poranne, foto architektury'],
+  ['m5', 'Bukchon Hanok Village', '북촌한옥마을', 'Atrakcja', 37.5826, 126.9830, 'Wąskie uliczki hanok — najlepiej o świcie'],
+  ['m6', 'Seongsu-dong', '성수동', 'Jedzenie', 37.5445, 127.0560, 'Kawiarnie, street photo i lokalne miejsca solo'],
 ];
 
 function jsonResponse(data) {
@@ -42,7 +45,9 @@ function readSheet(ss, name) {
     headers.forEach((h, i) => {
       let val = row[i];
       if (val instanceof Date) {
-        val = Utilities.formatDate(val, tz, 'yyyy-MM-dd');
+        val = h === 'time'
+          ? Utilities.formatDate(val, tz, 'HH:mm')
+          : Utilities.formatDate(val, tz, 'yyyy-MM-dd');
       }
       obj[h] = val;
     });
@@ -127,42 +132,60 @@ function setupSheet() {
   const seed = {
     Packing: [
       ['p1', 'Paszport (ważny min. 6 mies.)', 'Dokumenty', false],
-      ['p2', 'Karta wielowalutowa (Revolut) + zapasowa karta', 'Dokumenty', false],
-      ['p3', 'Potwierdzenia lotów i noclegów (PDF offline)', 'Dokumenty', false],
-      ['p4', 'Potwierdzenie ubezpieczenia', 'Dokumenty', false],
+      ['p2', 'Karta wielowalutowa (Revolut) + zapasowa karta + gotówka PLN/EUR', 'Dokumenty', false],
+      ['p3', 'Potwierdzenia lotów (GDN–HEL–ICN) i noclegu w Seulu (PDF offline)', 'Dokumenty', false],
+      ['p4', 'Polisa ubezpieczenia turystycznego (KL/NNW)', 'Dokumenty', false],
       ['p5', 'Nikon D750 + obiektywy (50mm f/1.8, 14mm f/2.8, 70-300mm)', 'Elektronika', false],
-      ['p6', 'Zapasowe baterie do aparatu + ładowarka (na mróz)', 'Elektronika', false],
-      ['p7', 'Powerbank (obowiązkowo w bagażu podręcznym!)', 'Elektronika', false],
-      ['p8', 'Adapter do gniazdek typu C/F', 'Elektronika', false],
-      ['p9', 'Ładowarki i kable USB-C', 'Elektronika', false],
-      ['p10', 'Karty SD + czytnik / backup', 'Elektronika', false],
-      ['p11', 'Kurtka wiatroszczelna i ciepła (na Jeju mocno wieje)', 'Ubrania', false],
-      ['p12', 'Bielizna termoaktywna', 'Ubrania', false],
-      ['p13', 'Bluzy/polary (warstwa pośrednia)', 'Ubrania', false],
-      ['p14', 'Ciepła czapka, szalik i rękawiczki (do ekranów dotykowych)', 'Ubrania', false],
-      ['p15', 'Wygodne buty na długie spacery (odporne na wiatr/wilgoć)', 'Ubrania', false],
-      ['p16', 'Krem ochronny do twarzy i rąk + pomadka (koreańska zima jest bardzo sucha)', 'Inne', false],
-      ['p17', 'Leki stałe i podstawowa apteczka', 'Inne', false],
+      ['p6', 'Zapasowe baterie EN-EL15 do Nikona + ładowarka (trzymać w cieple)', 'Elektronika', false],
+      ['p7', 'Karty SD + etui + czytnik / backup zdjęć', 'Elektronika', false],
+      ['p8', 'Powerbank (obowiązkowo w bagażu podręcznym!)', 'Elektronika', false],
+      ['p9', 'Ładowarki i kable USB-C + adapter C/F (w Korei jak w PL)', 'Elektronika', false],
+      ['p10', 'Gruszka/ściereczka do optyki i pokrowiec przeciwdeszczowy/śniegowy', 'Elektronika', false],
+      ['p11', 'Ciepła kurtka puchowa / wiatroszczelna (koniec lutego w Seulu ok. -3 do 6°C)', 'Ubrania', false],
+      ['p12', 'Bielizna termoaktywna (góra + dół)', 'Ubrania', false],
+      ['p13', 'Bluza/sweter wełniany lub polar (warstwa pośrednia)', 'Ubrania', false],
+      ['p14', 'Ciepła czapka, komin/szalik i rękawiczki (wygodne do obsługi D750)', 'Ubrania', false],
+      ['p15', 'Wygodne, ciepłe buty na długie spacery po mieście', 'Ubrania', false],
+      ['p16', 'Krem ochronny do twarzy/rąk + pomadka (mroźne, suche powietrze)', 'Inne', false],
+      ['p17', 'Leki stałe, podstawowa apteczka + ogrzewacze chemiczne do rąk', 'Inne', false],
     ],
     Timeline: [
-      ['t1', '2026-12-31', 'Finalizacja rezerwacji lotów (Gdańsk–Incheon) i noclegów (Songdo / Seogwipo)', 'Logistyka', 'Do zrobienia'],
-      ['t2', '2027-01-15', 'Wykupienie ubezpieczenia turystycznego (KL/NNW)', 'Formalności', 'Do zrobienia'],
-      ['t3', '2027-01-15', 'Sprawdzenie limitów, doładowanie i testy karty Revolut', 'Finanse', 'Do zrobienia'],
-      ['t4', '2027-02-01', 'Zakup i konfiguracja karty eSIM (internet w Korei)', 'Łączność', 'Do zrobienia'],
-      ['t5', '2027-02-05', 'Instalacja aplikacji: Naver Map, Papago (tłumacz), KakaoT', 'Aplikacje', 'Do zrobienia'],
-      ['t6', '2027-02-10', 'Sprawdzenie pogody i przetestowanie baterii/kart w Nikon D750', 'Sprzęt', 'Do zrobienia'],
-      ['t7', '2027-02-12', 'Wypełnienie e-Arrival Card online (3 dni przed lotem)', 'Formalności', 'Do zrobienia'],
-      ['t8', '2027-02-14', 'Odprawa online Finnair i spakowanie powerbanka do podręcznego (1 dzień przed lotem)', 'Podróż', 'Do zrobienia'],
+      ['t1', '2027-01-10', 'Rezerwacja lotu solo (Gdańsk → Helsinki → Seul) i noclegu w centrum Seulu', 'Logistyka', 'Do zrobienia'],
+      ['t2', '2027-01-20', 'Wykupienie ubezpieczenia turystycznego (KL/NNW) dla 1 osoby', 'Formalności', 'Do zrobienia'],
+      ['t3', '2027-01-25', 'Testy i doładowanie karty Revolut + ustawienie limitów', 'Finanse', 'Do zrobienia'],
+      ['t4', '2027-02-05', 'Zakup i konfiguracja eSIM (internet w Seulu)', 'Łączność', 'Do zrobienia'],
+      ['t5', '2027-02-10', 'Instalacja i konfiguracja aplikacji: Naver Map, Papago, KakaoT, Subway Korea', 'Aplikacje', 'Do zrobienia'],
+      ['t6', '2027-02-15', 'Przegląd Nikon D750, format kart SD i ładowanie wszystkich baterii', 'Sprzęt', 'Do zrobienia'],
+      ['t7', '2027-02-18', 'Wypełnienie e-Arrival Card online (maks. 3 dni przed przylotem)', 'Formalności', 'Do zrobienia'],
+      ['t8', '2027-02-19', 'Start przesuwania snu (plan Jet Lag) i odprawa online Finnair', 'Podróż', 'Do zrobienia'],
+    ],
+    Itinerary: [
+      ['it1', 1, '2027-02-20', '14:30', 'Przylot na Incheon (ICN) i przejazd AREX do Seulu', 'Incheon / Seoul Station', 'Transport', 'Zakup i doładowanie karty T-money w CU/GS25 na lotnisku', false],
+      ['it2', 1, '2027-02-20', '17:00', 'Zameldowanie w hotelu i krótki spacer na światło dzienne', 'Myeongdong / Euljiro', 'Nocleg', 'Nie kłaść się na drzemkę — wytrzymać do 21:30–22:00 KST', false],
+      ['it3', 1, '2027-02-20', '19:00', 'Kolacja solo (honbap): Kimbap / Bibimbap bez mięsa i ryb', 'Euljiro', 'Jedzenie', 'Bez alkoholu, bez owoców morza — poprosić: 고기·해산물 빼주세요', false],
+      ['it4', 2, '2027-02-21', '07:30', 'Poranny spacer foto po Bukchon Hanok Village', 'Jongno-gu', 'Foto', 'Nikon D750 + 50mm / 14mm przed tłumami, ciepłe rękawiczki', false],
+      ['it5', 2, '2027-02-21', '09:30', 'Zwiedzanie Pałacu Gyeongbokgung', 'Jongno-gu', 'Zwiedzanie', 'Sprawdzić zmianę warty o 10:00, świetne kadry architektury', false],
+      ['it6', 2, '2027-02-21', '12:30', 'Obiad solo: Mandu / Kalguksu (opcja warzywna/drobiowa)', 'Insadong', 'Jedzenie', 'Spokojne miejsce dla 1 osoby (honbap), bez ryb i owoców morza', false],
+      ['it7', 2, '2027-02-21', '16:45', 'Złota godzina i zachód z N Seoul Tower / Namsan', 'Namsan', 'Foto', 'Nikon D750 + 70-300mm na panoramę Seulu o zmierzchu', false],
+    ],
+    JetLag: [
+      ['jl1', 'Przed wylotem', 'D-3 (3 dni przed)', '22:00–06:00 PL', 'Kładź się 1–1,5h wcześniej, budź wcześniej', 'Rano od razu 20 min jasnego światła; wieczorem ogranicz ekrany', false],
+      ['jl2', 'Przed wylotem', 'D-2 (2 dni przed)', '21:00–05:00 PL', 'Przesuń sen i śniadanie o kolejną godzinę wcześniej', 'Zero kofeiny po 13:00 czasu polskiego', false],
+      ['jl3', 'Przed wylotem', 'D-1 (1 dzień przed)', '20:30–04:30 PL', 'Wczesna pobudka, spakowanie bagażu i sprzętu foto', 'Przestaw zegarek w telefonie na strefę KST (+8h) tuż przed wejściem na pokład', false],
+      ['jl4', 'W trakcie lotu', 'GDN → HEL', 'Popołudnie', 'Pozostań aktywny, pij dużo wody', 'Unikaj alkoholu i ciężkich posiłków przed głównym lotem', false],
+      ['jl5', 'W trakcie lotu', 'HEL → ICN (1. połowa)', 'Noc KST', 'Śpij w samolocie od razu po starcie (opaska + zatyczki)', 'Celuj w sen w godzinach 22:00–05:00 czasu koreańskiego', false],
+      ['jl6', 'W trakcie lotu', 'HEL → ICN (przed lądowaniem)', 'Rano/Południe KST', 'Odsłoń okno, zjedz śniadanie, włącz światło', 'Kawa/herbata tylko jeśli lądowanie jest rano/wczesnym popołudniem KST', false],
+      ['jl7', 'Pierwsze dni w Seulu', 'Dzień 1 w Seulu', 'Do 21:30 KST', 'Wyjdź na zewnątrz na światło dzienne, unikaj drzemek >20 min', 'Kolacja ok. 19:00 KST, kofeina najpóźniej do 14:00 KST', false],
+      ['jl8', 'Pierwsze dni w Seulu', 'Dzień 2 w Seulu', '07:00–09:00 KST', 'Poranny spacer foto w świetle słonecznym', 'Światło poranne najszybciej kotwiczy rytm dobowy (+8h)', false],
     ],
     Budget: [
-      ['b1', 'Noclegi', 'Incheon / Songdo (4-5 nocy, śr. 150-350 PLN/noc)', 1200, 0, 'PLN', 'Do potwierdzenia standardu'],
-      ['b2', 'Noclegi', 'Jeju / Seogwipo (5-6 nocy, śr. 150-350 PLN/noc)', 1500, 0, 'PLN', 'Do potwierdzenia standardu'],
-      ['b3', 'Transport', 'Loty lokalne na/z Jeju + dojazd z lotniska (AREX/autobus)', 800, 0, 'PLN', 'Estymacja'],
-      ['b4', 'Transport', 'Komunikacja miejska (karta T-money / autobusy na Jeju)', 300, 0, 'PLN', 'Doładowania na miejscu'],
-      ['b5', 'Jedzenie', 'Wyżywienie na 11 dni (bez alkoholu, lokalne miejsca)', 1650, 0, 'PLN', 'Ok. 150 PLN/dzień'],
-      ['b6', 'Formalności', 'Ubezpieczenie podróżne', 250, 0, 'PLN', 'Estymacja'],
-      ['b7', 'Łączność', 'Karta eSIM (pakiet danych na 12 dni)', 80, 0, 'PLN', 'Estymacja'],
-      ['b8', 'Atrakcje', 'Bilety wstępu i rezerwa', 500, 0, 'PLN', 'Nieprzewidziane wydatki'],
+      ['b1', 'Noclegi', 'Seul — hotel/guesthouse solo (5 nocy)', 1400, 0, 'PLN', '1 osoba, okolice Myeongdong / Euljiro / Jongno'],
+      ['b2', 'Transport', 'Bilety lotnicze (GDN–HEL–ICN) i AREX z lotniska', 3200, 0, 'PLN', 'Do wpisania faktyczna cena biletu'],
+      ['b3', 'Transport', 'Komunikacja miejska w Seulu (T-money: metro + autobusy)', 150, 0, 'PLN', 'Doładowania gotówką na miejscu'],
+      ['b4', 'Jedzenie', 'Wyżywienie solo (honbap, kawiarnie, bez alkoholu/ryb)', 750, 0, 'PLN', 'Ok. 125–150 PLN/dzień'],
+      ['b5', 'Formalności', 'Ubezpieczenie podróżne (1 osoba)', 180, 0, 'PLN', 'KL/NNW'],
+      ['b6', 'Łączność', 'Karta eSIM (pakiet danych na wyjazd)', 60, 0, 'PLN', 'Naver Map + Papago'],
+      ['b7', 'Atrakcje', 'Pałace, N Seoul Tower, muzea i rezerwa', 300, 0, 'PLN', 'Bilety wstępu'],
     ],
   };
 
@@ -179,6 +202,9 @@ function setupSheet() {
     if (rows && rows.length) {
       if (name === 'Timeline') {
         sheet.getRange(2, 2, rows.length, 1).setNumberFormat('@');
+      }
+      if (name === 'Itinerary') {
+        sheet.getRange(2, 3, rows.length, 2).setNumberFormat('@');
       }
       sheet.getRange(2, 1, rows.length, headers.length).setValues(rows);
     }

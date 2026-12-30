@@ -37,6 +37,8 @@ describe('local Sheets adapter', () => {
     localStorage.setItem('trip_manager_data_v1', JSON.stringify({
       Packing: [{ id: 12, name: 'Kurtka', category: 'Ubrania', packed: 'TRUE' }],
       Timeline: [{ id: 3, date: '2027-02-10T12:00:00Z', task: 'Test', status: 'Do zrobienia' }],
+      Itinerary: [{ id: 5, day: '2', date: '2027-02-21T00:00:00Z', time: '09:30', title: 'Pałac', district: 'Jongno', category: 'Foto', notes: '', done: 'TRUE' }],
+      JetLag: [{ id: 6, stage: 'W trakcie lotu', dayLabel: 'HEL → ICN', timeWindow: 'Noc', action: 'Sen', notes: '', done: 'false' }],
       Budget: [{ id: 4, item: 'Hotel', estimated: '500', actual: '120', currency: undefined }],
     }));
 
@@ -44,6 +46,8 @@ describe('local Sheets adapter', () => {
 
     expect(data.Packing[0]).toMatchObject({ id: '12', packed: true });
     expect(data.Timeline[0]).toMatchObject({ id: '3', date: '2027-02-10' });
+    expect(data.Itinerary[0]).toMatchObject({ id: '5', day: 2, date: '2027-02-21', done: true });
+    expect(data.JetLag[0]).toMatchObject({ id: '6', done: false });
     expect(data.Budget[0]).toMatchObject({ id: '4', estimated: 500, actual: 120, currency: 'PLN' });
   });
 
