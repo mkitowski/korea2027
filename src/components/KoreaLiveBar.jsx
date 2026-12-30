@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Clock, Cloud, CloudFog, CloudLightning, CloudRain, CloudSnow, CloudSun, Sun, Wind } from 'lucide-react';
+import WeatherBackdrop from './WeatherBackdrop';
 
 const WEATHER_URL =
   'https://api.open-meteo.com/v1/forecast?latitude=37.5665,54.3520&longitude=126.9780,18.6466&current=temperature_2m,weather_code,wind_speed_10m&timezone=Europe%2FWarsaw';
@@ -63,7 +64,26 @@ function getClocksState() {
 export default function KoreaLiveBar({ mode = 'all' }) {
   const [clocks, setClocks] = useState(getClocksState);
   const [weather, setWeather] = useState(null);
+  const [localWeatherCode, setLocalWeatherCode] = useState(null);
   const [weatherError, setWeatherError] = useState(false);
+  const [showBackdrop, setShowBackdrop] = useState(false);
+  const hideTimerRef = useRef(null);
+  const lastWakeRef = useRef(0);
+
+  const triggerBackdrop = useCallback(() => {
+    const nowMs = Date.now();
+    if (nowMs - lastWakeRef.current < 1500) return;
+    lastWakeRef.current = nowMs;
+    setShowBackdrop(true);
+    if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
+    hideTimerRef.current = setTimeout(() => {
+      setShowBackdrop(false);
+    }, 3800);
+  }, []);
+
+  useEffect(() => () => {
+    if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
+  }, []);
 
   useEffect(() => {
     const timer = setInterval(() => setClocks(getClocksState()), 1000);
@@ -83,18 +103,69 @@ export default function KoreaLiveBar({ mode = 'all' }) {
           gdansk: data[1].current,
         });
         setWeatherError(false);
+        if (mode !== 'desktop') {
+          triggerBackdrop();
+        }
       } catch {
         if (active) setWeatherError(true);
       }
     };
 
+    const loadCurrentLocationWeather = async () => {
+      if (!navigator.geolocation || !navigator.permissions?.query) return;
+      try {
+        const perm = await navigator.permissions.query({ name: 'geolocation' });
+        if (perm.state !== 'granted') return;
+        navigator.geolocation.getCurrentPosition(async ({ coords }) => {
+          try {
+            const url = `https://api.open-meteo.com/v1/forecast?latitude=${coords.latitude.toFixed(4)}&longitude=${coords.longitude.toFixed(4)}&current=weather_code`;
+            const res = await fetch(url);
+            if (!res.ok) return;
+            const json = await res.json();
+            if (active && json?.current?.weather_code !== undefined) {
+              setLocalWeatherCode(json.current.weather_code);
+            }
+          } catch {
+            // fallback to timezone-based city weather
+          }
+        });
+      } catch {
+        // ignore permissions API errors
+      }
+    };
+
     loadWeather();
+    loadCurrentLocationWeather();
     const interval = setInterval(loadWeather, 15 * 60 * 1000);
     return () => {
       active = false;
       clearInterval(interval);
     };
-  }, []);
+  }, [mode, triggerBackdrop]);
+
+  useEffect(() => {
+    if (mode === 'desktop') return undefined;
+
+    const handleWake = () => {
+      if (document.visibilityState === 'visible') {
+        triggerBackdrop();
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleWake);
+    window.addEventListener('focus', handleWake);
+    return () => {
+      document.removeEventListener('visibilitychange', handleWake);
+      window.removeEventListener('focus', handleWake);
+    };
+  }, [mode, triggerBackdrop]);
+
+  const resolvedLocalCode = (() => {
+    if (localWeatherCode !== null) return localWeatherCode;
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+    const isKorea = tz.startsWith('Asia/Seoul');
+    return isKorea ? (weather?.seoul?.weather_code ?? null) : (weather?.gdansk?.weather_code ?? null);
+  })();
 
   const renderWeatherCard = (city, hangul, current) => {
     if (weatherError) {
@@ -128,7 +199,14 @@ export default function KoreaLiveBar({ mode = 'all' }) {
     const wind = Math.round(current.wind_speed_10m);
 
     return (
-      <div className="flex items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-white/90 px-3 py-2 shadow-xs sm:px-3.5 sm:py-2.5">
+      <div
+        onClick={triggerBackdrop}
+        role="button"
+        tabIndex={0}
+        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') triggerBackdrop(); }}
+        className="flex cursor-pointer items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-white/90 px-3 py-2 shadow-xs transition hover:border-sky-200 sm:px-3.5 sm:py-2.5"
+        title="Pokaż animację pogody"
+      >
         <div className="min-w-0">
           <p className="truncate text-xs font-medium text-slate-500">
             {city} <span className="text-slate-400">{hangul}</span>
@@ -151,6 +229,12 @@ export default function KoreaLiveBar({ mode = 'all' }) {
 
   return (
     <>
+      {mode !== 'desktop' && (
+        <WeatherBackdrop
+          visible={showBackdrop && resolvedLocalCode !== null}
+          weatherCode={resolvedLocalCode}
+        />
+      )}
       {mode !== 'desktop' && (
         <div className="grid grid-cols-4 border-t border-slate-100 px-1 py-1.5 sm:hidden">
         <div className="flex min-w-0 items-center justify-center gap-1 border-r border-slate-100 px-1">

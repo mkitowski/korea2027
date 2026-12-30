@@ -33,7 +33,7 @@ const TABS = [
 ];
 
 export default function App() {
-  const [tab, setTab] = useState('Packing');
+  const [tab, setTab] = useState('Itinerary');
   const [data, setData] = useState(INITIAL_DATA);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');

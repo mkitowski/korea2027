@@ -37,11 +37,11 @@ describe('App', () => {
     expect(screen.getByTestId('korea-live-bar')).toBeInTheDocument();
 
     await waitFor(() => {
-      expect(screen.getByText('Postęp pakowania')).toBeInTheDocument();
+      expect(screen.getByText(/Plan wyprawy · Seul \(solo\)/i)).toBeInTheDocument();
     });
 
-    await user.click(screen.getAllByRole('button', { name: /Plan wyprawy/i })[0]);
-    expect(screen.getByText(/Plan wyprawy · Seul \(solo\)/i)).toBeInTheDocument();
+    await user.click(screen.getAllByRole('button', { name: /Lista rzeczy/i })[0]);
+    expect(screen.getByText('Postęp pakowania')).toBeInTheDocument();
 
     await user.click(screen.getAllByRole('button', { name: /Jet lag \+8h/i })[0]);
     expect(screen.getByText(/Adaptacja do jet lagu \(\+8h w lutym\)/i)).toBeInTheDocument();
@@ -89,9 +89,10 @@ describe('App', () => {
     render(<App />);
 
     await waitFor(() => {
-      expect(screen.getByText('Postęp pakowania')).toBeInTheDocument();
+      expect(screen.getByText(/Plan wyprawy · Seul \(solo\)/i)).toBeInTheDocument();
     });
 
+    await user.click(screen.getAllByRole('button', { name: /Lista rzeczy/i })[0]);
     await user.click(screen.getByRole('button', { name: 'Dodaj rzecz' }));
     await user.type(screen.getByPlaceholderText('Dodaj rzecz do spakowania...'), 'Okulary');
     await user.click(screen.getByRole('button', { name: /Dodaj/i }));
@@ -135,9 +136,10 @@ describe('App', () => {
     render(<App />);
 
     await waitFor(() => {
-      expect(screen.getByText('Postęp pakowania')).toBeInTheDocument();
+      expect(screen.getByText(/Plan wyprawy · Seul \(solo\)/i)).toBeInTheDocument();
     });
 
+    await user.click(screen.getAllByRole('button', { name: /Lista rzeczy/i })[0]);
     await user.click(screen.getByRole('button', { name: 'Dodaj rzecz' }));
     await user.type(screen.getByPlaceholderText('Dodaj rzecz do spakowania...'), 'Plecak');
     await user.click(screen.getByRole('button', { name: /Dodaj/i }));

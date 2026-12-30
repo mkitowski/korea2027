@@ -13,8 +13,10 @@
   },
   "dependencies": {
     "lucide-react": "^0.511.0",
+    "motion": "^15.0.4",
     "react": "^19.1.0",
-    "react-dom": "^19.1.0"
+    "react-dom": "^19.1.0",
+    "three": "^0.188.0"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",

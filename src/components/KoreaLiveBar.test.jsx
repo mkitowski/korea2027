@@ -35,6 +35,7 @@ describe('KoreaLiveBar', () => {
     expect(screen.getAllByText('3°C').length).toBeGreaterThan(0);
     expect(screen.getByText('Pogodnie')).toBeInTheDocument();
     expect(screen.getByText('16 km/h')).toBeInTheDocument();
+    expect(screen.getByTestId('weather-backdrop')).toBeInTheDocument();
   });
 
   it('renders fallback message when weather fetch fails', async () => {

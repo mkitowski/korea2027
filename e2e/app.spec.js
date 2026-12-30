@@ -31,6 +31,9 @@ test.describe('Korea 2027 Trip Manager', () => {
     await expect(weatherBar.getByText('1°C')).toBeVisible();
     await expect(weatherBar.getByText('3°C')).toBeVisible();
 
+    const nav = isMobile ? page.locator('nav').last() : page.locator('header nav');
+    await nav.getByRole('button', { name: /Lista rzeczy|Lista/i }).click();
+
     const itemName = 'Słuchawki ANC';
     await page.getByRole('button', { name: 'Dodaj rzecz' }).click();
     await page.getByPlaceholder('Dodaj rzecz do spakowania...').fill(itemName);
@@ -39,6 +42,7 @@ test.describe('Korea 2027 Trip Manager', () => {
 
     // Reload and verify persistence
     await page.reload();
+    await nav.getByRole('button', { name: /Lista rzeczy|Lista/i }).click();
     await expect(page.getByText(itemName)).toBeVisible();
 
     // Toggle packed checkbox for the newly added item
