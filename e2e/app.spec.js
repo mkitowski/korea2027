@@ -5,6 +5,15 @@ const MOCK_WEATHER = [
   { current: { temperature_2m: 3.2, weather_code: 2, wind_speed_10m: 15.6 } },
 ];
 
+async function selectTab(page, isMobile, name) {
+  if (isMobile) {
+    await page.getByRole('button', { name: 'Otwórz menu' }).click();
+    await page.locator('#compact-navigation').getByRole('button', { name }).click();
+    return;
+  }
+  await page.locator('header nav').getByRole('button', { name }).click();
+}
+
 test.beforeEach(async ({ page }) => {
   await page.route('https://api.open-meteo.com/**', async (route) => {
     await route.fulfill({
@@ -31,8 +40,7 @@ test.describe('Korea 2027 Trip Manager', () => {
     await expect(weatherBar.getByText('1°C')).toBeVisible();
     await expect(weatherBar.getByText('3°C')).toBeVisible();
 
-    const nav = isMobile ? page.locator('nav').last() : page.locator('header nav');
-    await nav.getByRole('button', { name: /Lista rzeczy|Lista/i }).click();
+    await selectTab(page, isMobile, /Lista rzeczy|Lista/i);
 
     const itemName = 'Słuchawki ANC';
     await page.getByRole('button', { name: 'Dodaj rzecz' }).click();
@@ -42,7 +50,7 @@ test.describe('Korea 2027 Trip Manager', () => {
 
     // Reload and verify persistence
     await page.reload();
-    await nav.getByRole('button', { name: /Lista rzeczy|Lista/i }).click();
+    await selectTab(page, isMobile, /Lista rzeczy|Lista/i);
     await expect(page.getByText(itemName)).toBeVisible();
 
     // Toggle packed checkbox for the newly added item
@@ -58,10 +66,8 @@ test.describe('Korea 2027 Trip Manager', () => {
   test('switches tabs and manages Timeline and Budget flows', async ({ page, isMobile }) => {
     await page.goto('./');
 
-    const nav = isMobile ? page.locator('nav').last() : page.locator('header nav');
-
     // Timeline flow
-    await nav.getByRole('button', { name: /Timeline|Zadania/i }).click();
+    await selectTab(page, isMobile, /Timeline|Zadania/i);
     await expect(page.getByText('Tu jesteśmy')).toBeVisible();
 
     const taskName = 'Kupić ubezpieczenie';
@@ -71,7 +77,7 @@ test.describe('Korea 2027 Trip Manager', () => {
     await expect(page.getByText(taskName)).toBeVisible();
 
     // Budget flow
-    await nav.getByRole('button', { name: /Budżet/i }).click();
+    await selectTab(page, isMobile, /Budżet/i);
     await expect(page.getByText('Suma planowana')).toBeVisible();
 
     const budgetItem = 'Kawa w Seulu';
@@ -96,13 +102,11 @@ test.describe('Korea 2027 Trip Manager', () => {
   test('uses calculator, map and Korean phrase flows', async ({ page, isMobile }) => {
     await page.goto('./');
 
-    const nav = isMobile ? page.locator('nav').last() : page.locator('header nav');
-
-    await nav.getByRole('button', { name: /Kalkulator|Kurs/i }).click();
+    await selectTab(page, isMobile, /Kalkulator|Kurs/i);
     await page.getByLabel('Kwota w KRW').fill('36000');
     await expect(page.getByLabel('Kwota w PLN')).toHaveValue('100.00');
 
-    await nav.getByRole('button', { name: /Mapa/i }).click();
+    await selectTab(page, isMobile, /Mapa/i);
     await page.getByPlaceholder('Nazwa hotelu lub miejsca...').fill('Hotel Testowy');
     await page.getByPlaceholder('Lat (np. 37.56)').fill('37.5651');
     await page.getByPlaceholder('Lng (np. 126.97)').fill('126.9810');
@@ -111,7 +115,7 @@ test.describe('Korea 2027 Trip Manager', () => {
     await page.getByRole('button', { name: 'Usuń Hotel Testowy' }).click();
     await expect(page.getByTitle('Mapa: Hotel Testowy')).toHaveCount(0);
 
-    await nav.getByRole('button', { name: /Info Korea|Info/i }).click();
+    await selectTab(page, isMobile, /Info Korea|Info/i);
     await page.getByRole('button', { name: 'Jedzenie' }).click();
     await expect(page.getByText('고기 빼주세요')).toBeVisible();
   });
