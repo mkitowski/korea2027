@@ -120,4 +120,34 @@ describe('ItineraryTab', () => {
     const titles = screen.getAllByText(/Pobudka|Wybudzenie przed lądowaniem/).map((el) => el.textContent);
     expect(titles).toEqual(['Pobudka', 'Wybudzenie przed lądowaniem']);
   });
+
+  it('renders Naver Map links for Seoul locations and omits them for non-Korea flight items', () => {
+    const items = [
+      ...SAMPLE_ITEMS,
+      {
+        id: 'it3',
+        day: 1,
+        date: '2027-02-16',
+        time: '09:40–11:55',
+        title: 'Lot do Helsinek',
+        district: 'GDN → HEL',
+        category: 'Transport',
+        notes: '',
+        done: false,
+      },
+    ];
+
+    render(
+      <ItineraryTab
+        items={items}
+        onCreate={vi.fn()}
+        onUpdate={vi.fn()}
+        onDelete={vi.fn()}
+      />
+    );
+
+    const bukchonLink = screen.getByRole('link', { name: 'Otwórz w Naver Map: Bukchon Hanok Village' });
+    expect(bukchonLink).toHaveAttribute('href', expect.stringContaining('https://map.naver.com/p/search/'));
+    expect(screen.queryByRole('link', { name: 'Otwórz w Naver Map: Lot do Helsinek' })).not.toBeInTheDocument();
+  });
 });

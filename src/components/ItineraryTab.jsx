@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Camera, Check, Clock, MapPin, Pencil, Plus, Trash2, Utensils, X } from 'lucide-react';
+import { Camera, Check, Clock, ExternalLink, MapPin, Pencil, Plus, Trash2, Utensils, X } from 'lucide-react';
 
 const CATEGORIES = ['Zwiedzanie', 'Foto', 'Jedzenie', 'Transport', 'Nocleg'];
 
@@ -18,6 +18,41 @@ const DAY_TITLES = {
   '2027-02-19': 'DDP i nocny finał (czas lokalny)',
   '2027-02-20': 'Check-out i wylot (czas lokalny)',
 };
+
+const NON_KOREA_DISTRICTS = new Set(['gdańsk', 'gdn', 'gdn → hel', 'helsinki (hel)', 'hel → icn', 'icn → gdn']);
+
+const NAVER_PLACE_QUERIES = [
+  [/glue hotel/i, '글루호텔 종로'],
+  [/gyeongbokgung/i, '경복궁'],
+  [/bukchon/i, '북촌한옥마을'],
+  [/cheonggyecheon/i, '청계천'],
+  [/myeong-dong|myeongdong/i, '명동'],
+  [/n seoul tower/i, 'N서울타워'],
+  [/namsan/i, '남산'],
+  [/\bddp\b/i, '동대문디자인플라자'],
+  [/incheon|\bicn\b/i, '인천국제공항'],
+  [/dongdaemun/i, '동대문'],
+  [/jongno/i, '종로'],
+];
+
+function getNaverMapUrl(item) {
+  const district = String(item.district || '').trim();
+  const title = String(item.title || '').trim();
+  if (!title) return null;
+  if (NON_KOREA_DISTRICTS.has(district.toLowerCase())) return null;
+  if (/^(pobudka|sen|pakowanie)/i.test(title)) return null;
+
+  const combined = `${title} ${district}`;
+  for (const [pattern, koQuery] of NAVER_PLACE_QUERIES) {
+    if (pattern.test(combined)) {
+      return `https://map.naver.com/p/search/${encodeURIComponent(koQuery)}`;
+    }
+  }
+
+  if (!district) return null;
+  const query = /^seul$/i.test(district) ? title : `${title} ${district}`;
+  return `https://map.naver.com/p/search/${encodeURIComponent(query)}`;
+}
 
 function getTimeSortMinutes(time) {
   const str = String(time || '').trim();
@@ -135,32 +170,32 @@ export default function ItineraryTab({ items = [], onCreate, onUpdate, onDelete 
   };
 
   return (
-    <div className="space-y-4 sm:space-y-5">
-      <div className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-xs sm:p-4">
-        <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-sm font-medium">
-          <div>
-            <span className="text-slate-700">Plan wyprawy · Seul (solo)</span>
-            <p className="text-xs font-normal text-slate-500">
+    <div className="space-y-2.5 sm:space-y-4">
+      <div className="rounded-xl border border-slate-200 bg-white p-2.5 shadow-xs sm:p-3.5">
+        <div className="mb-1.5 flex items-center justify-between gap-2 text-xs font-medium sm:text-sm">
+          <div className="min-w-0">
+            <span className="truncate text-slate-700">Plan wyprawy · Seul (solo)</span>
+            <p className="hidden text-xs font-normal text-slate-500 sm:block">
               Harmonogram dzień po dniu z szybkimi filtrami foto i jedzenia (honbap).
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             <span className="text-[#0047A0]">
               Zrobione {doneCount} z {totalCount} ({pct}%)
             </span>
             <button
               type="button"
               onClick={() => setIsAddFormOpen((open) => !open)}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#0047A0] text-white shadow-sm hover:bg-[#003880] active:bg-[#002e6b]"
+              className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#0047A0] text-white shadow-sm hover:bg-[#003880] active:bg-[#002e6b] sm:h-8 sm:w-8"
               title={isAddFormOpen ? 'Zamknij formularz punktu' : 'Dodaj punkt planu'}
               aria-label={isAddFormOpen ? 'Zamknij formularz punktu' : 'Dodaj punkt planu'}
               aria-expanded={isAddFormOpen}
             >
-              {isAddFormOpen ? <X className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
+              {isAddFormOpen ? <X className="h-3.5 w-3.5 sm:h-4 sm:w-4" /> : <Plus className="h-3.5 w-3.5 sm:h-4 sm:w-4" />}
             </button>
           </div>
         </div>
-        <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
+        <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100 sm:h-2">
           <div
             className="h-full rounded-full bg-gradient-to-r from-[#CD2E3A] to-[#0047A0] transition-all duration-300"
             style={{ width: `${pct}%` }}
@@ -169,12 +204,12 @@ export default function ItineraryTab({ items = [], onCreate, onUpdate, onDelete 
       </div>
 
       {/* Filtry po dniu i szybki podgląd Foto / Jedzenie */}
-      <div className="space-y-2 rounded-xl border border-slate-200 bg-white p-3 shadow-xs sm:p-3.5">
-        <div className="flex flex-wrap items-center gap-1.5">
+      <div className="space-y-1.5 rounded-xl border border-slate-200 bg-white p-2 shadow-xs sm:p-3">
+        <div className="flex items-center gap-1 overflow-x-auto pb-0.5 sm:flex-wrap sm:overflow-visible sm:pb-0">
           <button
             type="button"
             onClick={() => setSelectedDay('ALL')}
-            className={`rounded-full px-3 py-1.5 text-xs font-medium transition ${
+            className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium transition ${
               selectedDay === 'ALL'
                 ? 'bg-[#0047A0] text-white'
                 : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
@@ -187,7 +222,7 @@ export default function ItineraryTab({ items = [], onCreate, onUpdate, onDelete 
               key={day}
               type="button"
               onClick={() => setSelectedDay(day)}
-              className={`rounded-full px-3 py-1.5 text-xs font-medium transition ${
+              className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium transition ${
                 Number(selectedDay) === day
                   ? 'bg-[#0047A0] text-white'
                   : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
@@ -198,11 +233,11 @@ export default function ItineraryTab({ items = [], onCreate, onUpdate, onDelete 
           ))}
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5 border-t border-slate-100 pt-2">
+        <div className="flex items-center gap-1 overflow-x-auto border-t border-slate-100 pt-1.5 pb-0.5 sm:flex-wrap sm:overflow-visible sm:pb-0">
           <button
             type="button"
             onClick={() => setSelectedCategory('ALL')}
-            className={`rounded-full px-2.5 py-1 text-xs font-medium transition ${
+            className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium transition ${
               selectedCategory === 'ALL'
                 ? 'bg-slate-800 text-white'
                 : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
@@ -213,7 +248,7 @@ export default function ItineraryTab({ items = [], onCreate, onUpdate, onDelete 
           <button
             type="button"
             onClick={() => setSelectedCategory(selectedCategory === 'Foto' ? 'ALL' : 'Foto')}
-            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium transition ${
+            className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium transition ${
               selectedCategory === 'Foto'
                 ? 'bg-indigo-600 text-white'
                 : 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100'
@@ -225,7 +260,7 @@ export default function ItineraryTab({ items = [], onCreate, onUpdate, onDelete 
           <button
             type="button"
             onClick={() => setSelectedCategory(selectedCategory === 'Jedzenie' ? 'ALL' : 'Jedzenie')}
-            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium transition ${
+            className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium transition ${
               selectedCategory === 'Jedzenie'
                 ? 'bg-amber-600 text-white'
                 : 'bg-amber-50 text-amber-800 hover:bg-amber-100'
@@ -239,7 +274,7 @@ export default function ItineraryTab({ items = [], onCreate, onUpdate, onDelete 
               key={cat}
               type="button"
               onClick={() => setSelectedCategory(selectedCategory === cat ? 'ALL' : cat)}
-              className={`rounded-full px-2.5 py-1 text-xs font-medium transition ${
+              className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium transition ${
                 selectedCategory === cat
                   ? 'bg-slate-800 text-white'
                   : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
@@ -472,6 +507,22 @@ export default function ItineraryTab({ items = [], onCreate, onUpdate, onDelete 
                                     {item.district}
                                   </span>
                                 )}
+                                {(() => {
+                                  const naverUrl = getNaverMapUrl(item);
+                                  if (!naverUrl) return null;
+                                  return (
+                                    <a
+                                      href={naverUrl}
+                                      target="_blank"
+                                      rel="noreferrer"
+                                      className="inline-flex items-center gap-0.5 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700 hover:bg-emerald-100"
+                                      aria-label={`Otwórz w Naver Map: ${item.title}`}
+                                    >
+                                      Naver
+                                      <ExternalLink className="h-2.5 w-2.5" />
+                                    </a>
+                                  );
+                                })()}
                               </div>
                               <p className={`mt-1 text-sm font-semibold ${
                                 item.done ? 'text-slate-400 line-through' : 'text-slate-900'
