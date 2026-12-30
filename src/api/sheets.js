@@ -162,7 +162,7 @@ function normalize(data) {
       id: String(r.id),
       date: String(r.date || '').slice(0, 10),
     })),
-    Itinerary: (data.Itinerary || []).map((r) => ({
+    Itinerary: (data.Itinerary?.length ? data.Itinerary : INITIAL_DATA.Itinerary).map((r) => ({
       ...r,
       id: String(r.id),
       day: Number(r.day) || 1,
@@ -173,7 +173,7 @@ function normalize(data) {
       notes: String(r.notes || ''),
       done: toBool(r.done),
     })),
-    JetLag: (data.JetLag || []).map((r) => ({
+    JetLag: (data.JetLag?.length ? data.JetLag : INITIAL_DATA.JetLag).map((r) => ({
       ...r,
       id: String(r.id),
       stage: String(r.stage || 'Przed wylotem'),

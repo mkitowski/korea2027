@@ -69,4 +69,19 @@ describe('local Sheets adapter', () => {
       expect.objectContaining({ id: 'place-1', name: 'Kawiarnia', lat: 37.5, lng: 126.9 })
     );
   });
+
+  it('falls back to INITIAL_DATA when stored Itinerary or JetLag is empty', async () => {
+    localStorage.setItem('trip_manager_data_v1', JSON.stringify({
+      Packing: [],
+      Timeline: [],
+      Itinerary: [],
+      JetLag: [],
+      Budget: [],
+    }));
+
+    const data = await fetchAll();
+    expect(data.Itinerary.length).toBe(55);
+    expect(data.Itinerary[0].date).toBe('2027-02-16');
+    expect(data.JetLag.length).toBeGreaterThan(0);
+  });
 });

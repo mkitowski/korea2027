@@ -22,16 +22,25 @@ function jsonResponse(data) {
     .setMimeType(ContentService.MimeType.JSON);
 }
 
-function ensureLocationsSheet(ss) {
-  let sheet = ss.getSheetByName('Locations');
+function ensureSheetWithDefaults(ss, name, rows, textCols) {
+  let sheet = ss.getSheetByName(name);
   if (sheet) return sheet;
 
-  sheet = ss.insertSheet('Locations');
-  const headers = SHEETS.Locations;
+  sheet = ss.insertSheet(name);
+  const headers = SHEETS[name];
   sheet.getRange(1, 1, 1, headers.length).setValues([headers]).setFontWeight('bold');
-  sheet.getRange(2, 1, DEFAULT_LOCATIONS.length, headers.length).setValues(DEFAULT_LOCATIONS);
+  if (rows && rows.length) {
+    if (textCols) {
+      sheet.getRange(2, textCols.startCol, rows.length, textCols.numCols).setNumberFormat('@');
+    }
+    sheet.getRange(2, 1, rows.length, headers.length).setValues(rows);
+  }
   sheet.setFrozenRows(1);
   return sheet;
+}
+
+function ensureLocationsSheet(ss) {
+  return ensureSheetWithDefaults(ss, 'Locations', DEFAULT_LOCATIONS);
 }
 
 function readSheet(ss, name) {
@@ -59,6 +68,8 @@ function doGet(e) {
   try {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     ensureLocationsSheet(ss);
+    ensureSheetWithDefaults(ss, 'Itinerary', DEFAULT_SEED.Itinerary, { startCol: 3, numCols: 2 });
+    ensureSheetWithDefaults(ss, 'JetLag', DEFAULT_SEED.JetLag);
     const target = e && e.parameter && e.parameter.sheet;
     if (target && SHEETS[target]) {
       return jsonResponse({ data: readSheet(ss, target) });
@@ -84,7 +95,11 @@ function doPost(e) {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     const sheet = sheetName === 'Locations'
       ? ensureLocationsSheet(ss)
-      : ss.getSheetByName(sheetName);
+      : sheetName === 'Itinerary'
+        ? ensureSheetWithDefaults(ss, 'Itinerary', DEFAULT_SEED.Itinerary, { startCol: 3, numCols: 2 })
+        : sheetName === 'JetLag'
+          ? ensureSheetWithDefaults(ss, 'JetLag', DEFAULT_SEED.JetLag)
+          : ss.getSheetByName(sheetName);
     if (!sheet) {
       return jsonResponse({ ok: false, error: 'Sheet not initialized. Run setupSheet() first.' });
     }
@@ -125,11 +140,7 @@ function doPost(e) {
   }
 }
 
-function setupSheet() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  ensureLocationsSheet(ss);
-
-  const seed = {
+const DEFAULT_SEED = {
     Packing: [
       ['p1', 'Paszport (ważny min. 6 mies.)', 'Dokumenty', false],
       ['p2', 'Karta wielowalutowa (Revolut) + zapasowa karta + gotówka PLN/EUR', 'Dokumenty', false],
@@ -235,7 +246,11 @@ function setupSheet() {
       ['b6', 'Łączność', 'Karta eSIM (pakiet danych na wyjazd)', 60, 0, 'PLN', 'Naver Map + Papago'],
       ['b7', 'Atrakcje', 'Pałace, N Seoul Tower, muzea i rezerwa', 300, 0, 'PLN', 'Bilety wstępu'],
     ],
-  };
+};
+
+function setupSheet() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  ensureLocationsSheet(ss);
 
   Object.keys(SHEETS).filter((name) => name !== 'Locations').forEach((name) => {
     let sheet = ss.getSheetByName(name);
@@ -246,7 +261,7 @@ function setupSheet() {
     }
     const headers = SHEETS[name];
     sheet.getRange(1, 1, 1, headers.length).setValues([headers]).setFontWeight('bold');
-    const rows = seed[name];
+    const rows = DEFAULT_SEED[name];
     if (rows && rows.length) {
       if (name === 'Timeline') {
         sheet.getRange(2, 2, rows.length, 1).setNumberFormat('@');
